@@ -190,6 +190,14 @@ add_executable(kCameraCppStatusPanelClientTest ../tests/laptop/status_panel_clie
 target_link_libraries(kCameraCppStatusPanelClientTest PRIVATE camera_laptop_status)
 add_test(NAME status_panel_client COMMAND kCameraCppStatusPanelClientTest)
 
+add_library(camera_laptop_record_options STATIC laptop/record_options.cpp)
+target_link_libraries(camera_laptop_record_options PUBLIC camera_warnings)
+target_include_directories(camera_laptop_record_options PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+
+add_executable(kCameraCppCameraRecordOptionsTest ../tests/laptop/camera_record_test.cpp)
+target_link_libraries(kCameraCppCameraRecordOptionsTest PRIVATE camera_laptop_record_options)
+add_test(NAME camera_record_options COMMAND kCameraCppCameraRecordOptionsTest)
+
 if(CAMERA_CPP_HAS_OPENCV)
 add_library(camera_laptop_hsv STATIC laptop/hsv_panel.cpp)
 target_link_libraries(camera_laptop_hsv PUBLIC camera_laptop_core ${OpenCV_LIBS})
@@ -215,6 +223,15 @@ target_include_directories(camera_laptop_preview PUBLIC ${OpenCV_INCLUDE_DIRS})
 add_executable(kCameraCppPreviewSupportTest ../tests/laptop/preview_support_test.cpp)
 target_link_libraries(kCameraCppPreviewSupportTest PRIVATE camera_laptop_preview)
 add_test(NAME preview_support COMMAND kCameraCppPreviewSupportTest)
+
+add_library(camera_laptop_record_writer STATIC laptop/record_writer.cpp)
+target_link_libraries(camera_laptop_record_writer PUBLIC camera_warnings ${OpenCV_LIBS})
+target_include_directories(camera_laptop_record_writer PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+  ${OpenCV_INCLUDE_DIRS})
+
+add_executable(kCameraCppRecordWriterTest ../tests/laptop/record_writer_test.cpp)
+target_link_libraries(kCameraCppRecordWriterTest PRIVATE camera_laptop_record_writer)
+add_test(NAME record_writer COMMAND kCameraCppRecordWriterTest)
 endif()
 
 if(CAMERA_CPP_HAS_OPENCV AND CAMERA_CPP_HAS_ZMQ)
@@ -238,6 +255,10 @@ target_include_directories(camera_laptop_app PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 
 add_executable(camera_ui laptop/opencv_main.cpp)
 target_link_libraries(camera_ui PRIVATE camera_laptop_app Threads::Threads)
+
+add_executable(camera_record laptop/camera_record.cpp)
+target_link_libraries(camera_record PRIVATE camera_laptop_record_options
+  camera_laptop_record_writer camera_laptop_video Threads::Threads)
 
 add_executable(kCameraCppOpenCVAppTest ../tests/laptop/opencv_app_test.cpp)
 target_link_libraries(kCameraCppOpenCVAppTest PRIVATE camera_laptop_app)

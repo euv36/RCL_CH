@@ -70,4 +70,21 @@ Do not run the GUI through PuTTY X11 forwarding. Full network directions,
 Windows build instructions, firewall setup and startup commands are in
 [`docs/PC_UI_WORKFLOW.md`](docs/PC_UI_WORKFLOW.md).
 
+## Record the Pi video stream
+
+`camera_record` records the existing Pi stream to a video file. It uses the
+same `PiVideoClient` as the UI, so it records the processed 640x360 frame
+without UI overlays. The Pi must already be running `camera_service`.
+
+```powershell
+cmake --build --preset windows-release --target camera_record --parallel 2
+.\build-windows-release\src\camera_record.exe `
+  --source <PI_IP> --out field_01.mp4 --seconds 60
+```
+
+`--fps` defaults to 30, `--port` defaults to 5555. A `.avi` output uses MJPG;
+other extensions use OpenCV's `mp4v` encoder. `--seconds 0` or omitting it
+records until Ctrl+C. For raw 1920x1080 capture, record directly from the Pi
+camera instead; that bypasses `camera_service`.
+
 User calibration files are not part of source archives. Keep `saved_gates.json` separately and copy it to the Windows project root if the desktop UI should start with the same saved gate thresholds as the Pi.
