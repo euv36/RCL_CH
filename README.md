@@ -283,6 +283,8 @@ cd ~/field_roi_acceptance/session_01_normal
 
 3. Для V4L2-камеры (`/dev/video0`):
 
+Если `ffmpeg` не установлен: `sudo apt install -y ffmpeg`.
+
 ```bash
 ffmpeg -f v4l2 -input_format mjpeg -video_size 1920x1080 -framerate 30 \
   -i /dev/video0 -c:v copy -t 60 clip_01_gate_edge.mkv
