@@ -1,1 +1,239 @@
-Дипсик родненьки скажи как написать код для робота
+# RCL_CH — RoboFootball camera
+
+Снимок проекта RoboFootball camera в ветке **`for-recording`**.
+
+> Ветка называется `for-recording`, а не `for recording`: пробелы в именах git-веток запрещены.
+
+## Что лежит в репозитории
+
+| Путь | Что это |
+|---|---|
+| `native-cpp/` | Активная версия проекта: C++20, Raspberry Pi 4 + Windows UI |
+| `UniKostyl/` | Старый Python/Arduino-проект калибровки робота; не изменялся |
+
+Основная документация проекта — в `native-cpp/docs/`. Полная инструкция по
+связке Windows ↔ Raspberry Pi: [`native-cpp/docs/PC_UI_WORKFLOW.md`](native-cpp/docs/PC_UI_WORKFLOW.md).
+
+## 1. Подключение к Raspberry Pi по сети
+
+### Схема
+
+```
+Raspberry Pi 4B                         Windows PC
+camera_service                          camera_ui
+  camera → JPEG + JSON  ── TCP 5555 ──▶  приём видео и статуса
+  приём настроек       ◀── TCP 5557 ──  цвета/LAB порогов
+  приём CAM SET        ◀── TCP 5559 ──  команды камеры
+```
+
+Pi отправляет видео на Windows. Windows открывает порты `5557` и `5559`,
+к которым подключается Pi. Видео идёт в обратную сторону: Windows подключается
+к Pi на порт `5555`.
+
+Оба устройства должны быть в одной доверенной локальной сети. Соединение
+использует обычный TCP/ZeroMQ без шифрования и авторизации — не выставляйте
+порты в интернет.
+
+### 1.1. Что нужно на Pi
+
+- Raspberry Pi 4 Model B, 64-bit Raspberry Pi OS.
+- Камера, доступная как `/dev/video0` (V4L2), либо libcamera-камера CSI.
+- CMake, C++20-компилятор, OpenCV и libzmq.
+- Каталог с этим репозиторием, например `~/camera_work/native-cpp`.
+
+Сборка только сервиса (без тестов):
+
+```bash
+cd ~/camera_work/native-cpp
+cmake --preset pi-release
+cmake --build --preset pi-release --target camera_service --parallel 2
+```
+
+Запуск:
+
+```bash
+./build/src/camera_service \
+  --device /dev/video0 \
+  --laptop-ip <PC_IP> \
+  --no-serial
+```
+
+- `<PC_IP>` — адрес **Windows-компьютера**, а не Pi. Узнать его на Windows:
+  `ipconfig`.
+- `--no-serial` обязателен для первой проверки: сначала видео, потом настройки
+  ворот, и только потом serial/моторы.
+- Сервис слушает TCP `5555` на Pi и сам подключается к PC на `5557` и `5559`.
+
+### 1.2. Что нужно на Windows
+
+Рекомендуемая сборка — MSYS2 **UCRT64**. Установите пакеты:
+
+```bash
+pacman -S --needed \
+  mingw-w64-ucrt-x86_64-gcc \
+  mingw-w64-ucrt-x86_64-cmake \
+  mingw-w64-ucrt-x86_64-make \
+  mingw-w64-ucrt-x86_64-pkgconf \
+  mingw-w64-ucrt-x86_64-opencv \
+  mingw-w64-ucrt-x86_64-zeromq
+```
+
+Сборка:
+
+```bash
+export CAMERA_CPP_TOOLCHAIN_PREFIX=C:/msys64/ucrt64
+cd native-cpp
+cmake --preset windows-release
+cmake --build --preset windows-release --target camera_ui --parallel 2
+```
+
+Разрешите входящие подключения к `camera_ui.exe` на TCP `5557` и `5559`
+(только для доверенного сетевого профиля Private):
+
+```powershell
+New-NetFirewallRule -DisplayName "Camera UI ZMQ colors 5557" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 5557 -Profile Private
+New-NetFirewallRule -DisplayName "Camera UI ZMQ CAM SET 5559" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 5559 -Profile Private
+```
+
+Запуск:
+
+```powershell
+cd native-cpp
+.\build-windows-release\src\camera_ui.exe --source=<PI_IP>
+```
+
+`<PI_IP>` — адрес Raspberry Pi. В окне UI можно нажать `CONNECT` и ввести
+`<PI_IP>` или `<PI_IP>:5555`.
+
+### 1.3. Проверка соединения
+
+1. На Pi запущен `camera_service`, камера открылась без ошибок.
+2. С Windows доступен TCP `5555` на Pi.
+3. В `camera_ui` нажато `CONNECT`.
+4. UI считается подключённым только после первого корректного JPEG-кадра.
+
+Если видно `No video frames`:
+
+- проверьте, что `camera_service` не упал и камера не занята другим процессом;
+- проверьте адрес Pi и порт `5555`;
+- проверьте, что Windows и Pi действительно видят друг друга (`ping`);
+- на Pi не должно быть одновременно двух процессов, открывающих камеру.
+
+Если не работают настройки ворот или CAM SET — проверьте, что Windows-фаервол
+разрешает входящие `5557`/`5559`, а в команде запуска Pi указан правильный
+`--laptop-ip`.
+
+## 2. Как снять видео
+
+В текущей версии проекта **нет встроенного рекордера**. `camera_service`
+отдаёт уже сжатый поток `640×360` (JPEG) и статус, но не пишет файл на диск.
+Поэтому есть два честных варианта.
+
+### Вариант A — запись потока проекта (для демонстрации)
+
+Подходит, чтобы показать работу последней версии проекта: видео, оверлеи,
+трекинг.
+
+1. Запустите `camera_service` на Pi и `camera_ui` на Windows, подключитесь.
+2. Запустите запись окна `camera_ui` через OBS (Window Capture) или Windows
+   Game Bar (`Win+G`).
+3. Сохраните файл.
+
+Ограничения: разрешение `640×360`, в кадре могут быть элементы интерфейса и
+оверлеи; это не сырой поток сенсора. Для приёмочного датасета M2 такой записи
+недостаточно.
+
+### Вариант B — запись с камеры Pi в полном разрешении (рекомендуется для датасета)
+
+Запись идёт с той же камеры и того же крепления, но напрямую, без
+`camera_service`. Это даёт `1920×1080` и не содержит оверлеев UI.
+
+1. Остановите `camera_service`, чтобы освободить камеру.
+2. Для V4L2-камеры (`/dev/video0`):
+
+```bash
+ffmpeg -f v4l2 -input_format mjpeg -video_size 1920x1080 -framerate 30 \
+  -i /dev/video0 -c:v copy -t 60 field_01.mkv
+```
+
+`-t 60` — длительность в секундах; `Ctrl+C` также останавливает запись.
+Если камера отдаёт не MJPEG, уберите `-c:v copy` и задайте кодек, например
+`-c:v libx264 -preset veryfast`.
+
+3. Для CSI/libcamera-камеры:
+
+```bash
+rpicam-vid -t 60000 --width 1920 --height 1080 --framerate 30 -o field_01.h264
+```
+
+4. После записи снова запустите `camera_service`, когда нужно вернуться к
+   онлайн-трекингу.
+
+### Что снимать для приёмочного датасета M2
+
+Минимальный набор — 3 сессии по условиям освещения × 3 типа клипов:
+
+| Сессия | Освещение |
+|---|---|
+| 1 | нормальное рабочее |
+| 2 | тусклое/тёплое |
+| 3 | холодное/пересвеченное |
+
+В каждой сессии:
+
+1. Ворота у края поля (по возможности оба цвета).
+2. Кадры без ворот.
+3. Негативная сцена: стена/комната/посторонний объект за границей поля.
+
+Требования:
+
+- каждый клип не короче 20 секунд, лучше 30–60 секунд;
+- камера и крепление не меняются между клипами одной сессии;
+- сохраняйте оригиналы без сжатия мессенджерами;
+- для аннотаций: поле (полигон/маска), bbox ворот (включая частичные ворота
+  у края), область «вне поля/игнорировать»;
+- ~10 ключевых кадров на сессию плюс первый и последний кадр каждого клипа.
+
+Сырые видео можно хранить локально; в репозиторий достаточно манифеста,
+аннотаций и SHA-256. Подробности приёмочного набора — в
+`native-cpp/docs/superpowers/specs/2026-11-25-m2-field-roi.md`.
+
+## 3. Сборка и тесты
+
+Windows:
+
+```powershell
+cd native-cpp
+cmake --preset windows-release
+cmake --build --preset windows-release --parallel 2
+ctest --preset windows-release
+```
+
+Pi:
+
+```bash
+cd native-cpp
+cmake --preset pi-release
+cmake --build --preset pi-release --parallel 2
+ctest --preset pi-release
+```
+
+## 4. Текущий статус (важно)
+
+- M1 `vision-source-contract` реализован; спецификация M1 остаётся DRAFT.
+- M2 `field-roi`: спецификация `2026-11-25-m2-field-roi.md` — **DRAFT, ожидает
+  одобрения**; реализация M2 ещё не начиналась.
+- На проверенном хосте Windows + OpenCV 5.0.0 тест `tracking` падает:
+  `calcHist` возвращает `1×256`, а код читает бин как `256×1`. Это известный
+  дефект, который должен исправить M2; он не маскируется.
+- Pi/Windows runtime и камера на железе **не проверены** в этом снимке.
+- Цель 24+ FPS не подтверждена измерениями.
+
+## 5. Безопасность и пользовательские данные
+
+- В документации и примерах используются только placeholder-адреса
+  `192.168.1.50` (Pi) и `192.168.1.10` (PC). Замените их на свои.
+- Не коммитьте `saved_gates.json`, `camera_settings.json`, `field_map.json`,
+  `distance_calib.json`, ключи, логи и `imgui.ini` — они исключены через
+  `.gitignore`.
+- Не открывайте порты `5555/5557/5559` в интернет.

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "purpose": "User-provided real-field samples for validating fisheye carpet-region masking and preserving gate pixels near the perimeter.",
+  "source_date": "2026-11-23",
+  "source_resolution": [
+    1920,
+    1080
+  ],
+  "processing_resolution": [
+    640,
+    360
+  ],
+  "user_annotations": [
+    {
+      "file": "field_01_blue_gate_upper_left.jpg",
+      "description": "Blue gate at the upper-left. Camera also sees wall/space outside the field perimeter.",
+      "approx_blue_gate_bbox_processing_px": [
+        102,
+        6,
+        64,
+        69
+      ]
+    },
+    {
+      "file": "field_02_blue_gate_upper_right.jpg",
+      "description": "Blue gate at the upper-right. Camera also sees wall/space outside the field perimeter.",
+      "approx_blue_gate_bbox_processing_px": [
+        481,
+        45,
+        54,
+        97
+      ]
+    },
+    {
+      "file": "field_03_two_gates_left_right.jpg",
+      "description": "Two gates visible on the left and right (user-confirmed); right-hand blue gate and left-hand yellow gate areas are both annotated approximately.",
+      "approx_blue_gate_bbox_processing_px": [
+        509,
+        83,
+        34,
+        89
+      ],
+      "approx_yellow_gate_roi_processing_px": [
+        0,
+        100,
+        115,
+        190
+      ]
+    }
+  ],
+  "limitations": [
+    "These three frames are not a complete camera calibration dataset.",
+    "No checkerboard/ChArUco calibration sequence or verified lens model is present.",
+    "Gate bounding boxes are approximate annotations; no pixel-perfect segmentation ground truth is claimed.",
+    "G1/G2 identifiers are not tied to colour or image side."
+  ]
+}
