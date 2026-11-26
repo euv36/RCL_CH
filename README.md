@@ -4,6 +4,25 @@
 
 > Ветка называется `for-recording`, а не `for recording`: пробелы в именах git-веток запрещены.
 
+## Быстрый старт
+
+Клонируйте именно ветку `for-recording` — в `main` лежит старый проект:
+
+```bash
+git clone --branch for-recording https://github.com/euv36/RCL_CH.git
+cd RCL_CH
+```
+
+Если `git` не установлен: откройте ссылку на GitHub, переключите ветку на
+`for-recording`, нажмите **Code → Download ZIP** и распакуйте архив.
+
+Дальше:
+
+- Raspberry Pi: раздел **1.1** — зависимости, сборка и запуск `camera_service`.
+- Windows: раздел **1.2** — MSYS2, сборка `camera_record`.
+- Запись: раздел **2**, вариант A.
+- Если что-то не работает: раздел **6**.
+
 ## Что лежит в репозитории
 
 | Путь | Что это |
@@ -37,14 +56,37 @@ Pi отправляет видео на Windows. Windows открывает по
 ### 1.1. Что нужно на Pi
 
 - Raspberry Pi 4 Model B, 64-bit Raspberry Pi OS.
-- Камера, доступная как `/dev/video0` (V4L2), либо libcamera-камера CSI.
+- Камера, доступная как V4L2-устройство `/dev/video0`. Проект открывает
+  камеру через `cv::CAP_V4L2`; libcamera напрямую не используется. Если
+  `/dev/video0` нет, `camera_service` завершится с `camera open failed`.
 - CMake, C++20-компилятор, OpenCV и libzmq.
-- Каталог с этим репозиторием, например `~/camera_work/native-cpp`.
+
+Установка зависимостей на Raspberry Pi OS:
+
+```bash
+sudo apt update
+sudo apt install -y git cmake g++ pkg-config libopencv-dev libzmq3-dev
+```
+
+Проверка камеры:
+
+```bash
+ls -l /dev/video0
+```
+
+Если камера CSI не создаёт `/dev/video0`, сначала включите для неё
+V4L2-совместимый режим. Без `/dev/video0` сервис не запустится.
+
+Клонирование (если ещё не клонировали в разделе «Быстрый старт»):
+
+```bash
+git clone --branch for-recording https://github.com/euv36/RCL_CH.git
+cd RCL_CH/native-cpp
+```
 
 Сборка только сервиса (без тестов):
 
 ```bash
-cd ~/camera_work/native-cpp
 cmake --preset pi-release
 cmake --build --preset pi-release --target camera_service --parallel 2
 ```
@@ -66,10 +108,11 @@ cmake --build --preset pi-release --target camera_service --parallel 2
 
 ### 1.2. Что нужно на Windows
 
-Рекомендуемая сборка — MSYS2 **UCRT64**. Установите пакеты:
+Установите [MSYS2](https://www.msys2.org/) и откройте терминал **MSYS2 UCRT64**
+(не обычный PowerShell и не MinGW64). Обновите пакеты и установите зависимости:
 
 ```bash
-pacman -S --needed \
+pacman -S --needed git \
   mingw-w64-ucrt-x86_64-gcc \
   mingw-w64-ucrt-x86_64-cmake \
   mingw-w64-ucrt-x86_64-make \
@@ -78,14 +121,31 @@ pacman -S --needed \
   mingw-w64-ucrt-x86_64-zeromq
 ```
 
+Если ещё не клонировали:
+
+```bash
+git clone --branch for-recording https://github.com/euv36/RCL_CH.git
+cd RCL_CH/native-cpp
+```
+
 Сборка:
 
 ```bash
 export CAMERA_CPP_TOOLCHAIN_PREFIX=C:/msys64/ucrt64
-cd native-cpp
 cmake --preset windows-release
-cmake --build --preset windows-release --target camera_ui --parallel 2
+cmake --build --preset windows-release --target camera_ui camera_record --parallel 2
 ```
+
+`camera_record.exe` появится в `build-windows-release/src/`. Запускайте его из
+того же терминала **MSYS2 UCRT64**: там уже прописан путь к DLL OpenCV и libzmq.
+Если запускаете из PowerShell, сначала добавьте этот путь:
+
+```powershell
+$env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
+```
+
+Иначе Windows может выдать ошибку о missing DLL (`libopencv_...dll`,
+`libzmq-...dll`, `libstdc++-6.dll`).
 
 Разрешите входящие подключения к `camera_ui.exe` на TCP `5557` и `5559`
 (только для доверенного сетевого профиля Private):
@@ -94,6 +154,9 @@ cmake --build --preset windows-release --target camera_ui --parallel 2
 New-NetFirewallRule -DisplayName "Camera UI ZMQ colors 5557" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 5557 -Profile Private
 New-NetFirewallRule -DisplayName "Camera UI ZMQ CAM SET 5559" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 5559 -Profile Private
 ```
+
+Эти правила нужны только для UI. Для записи через `camera_record` они не
+требуются: утилита сама подключается к Pi на порт `5555`.
 
 Запуск:
 
@@ -131,16 +194,19 @@ cd native-cpp
 
 ### Вариант A — `camera_record` (рекомендуется для демонстрации)
 
-Соберите утилиту на Windows:
+Если ещё не собрали утилиту, соберите её в **MSYS2 UCRT64**:
 
-```powershell
-cd native-cpp
+```bash
+cd RCL_CH/native-cpp
 cmake --build --preset windows-release --target camera_record --parallel 2
 ```
 
-Запустите `camera_service` на Pi, затем:
+Запустите `camera_service` на Pi, затем на Windows:
 
 ```powershell
+# в PowerShell, если каталог C:\msys64\ucrt64\bin ещё не в PATH
+$env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
+
 .\build-windows-release\src\camera_record.exe `
   --source <PI_IP> --out field_01.mp4 --seconds 60
 ```
@@ -148,7 +214,8 @@ cmake --build --preset windows-release --target camera_record --parallel 2
 - `--seconds 60` — длительность; `0` или без параметра — до `Ctrl+C`.
 - `--fps` — выходной FPS, по умолчанию 30.
 - `--port` — порт видео Pi, по умолчанию 5555.
-- `.mp4` использует `mp4v`; `.avi` использует MJPG.
+- `.mp4` использует `mp4v`; `.avi` использует MJPG. Если `.mp4` не открылся,
+  повторите с `.avi`.
 
 Записывается то, что видит проект, но без элементов интерфейса. Это сжатый
 поток `640×360`, а не сырой сенсор.
@@ -271,9 +338,10 @@ scp pi@<PI_IP>:~/field_roi_acceptance/session_01_normal/clip_01_gate_edge.mkv .
 
 ## 3. Сборка и тесты
 
-Windows:
+Windows (в терминале **MSYS2 UCRT64**):
 
-```powershell
+```bash
+export CAMERA_CPP_TOOLCHAIN_PREFIX=C:/msys64/ucrt64
 cd native-cpp
 cmake --preset windows-release
 cmake --build --preset windows-release --parallel 2
@@ -308,3 +376,58 @@ ctest --preset pi-release
   `distance_calib.json`, ключи, логи и `imgui.ini` — они исключены через
   `.gitignore`.
 - Не открывайте порты `5555/5557/5559` в интернет.
+
+## 6. Если что-то не работает
+
+### `camera_record: cannot connect to <PI_IP>:5555`
+
+1. На Pi проверьте, что сервис слушает порт:
+
+```bash
+ss -ltnp | grep 5555
+```
+
+2. С Windows проверьте доступность порта:
+
+```powershell
+Test-NetConnection <PI_IP> -Port 5555
+```
+
+3. Проверьте, что `camera_service` запущен и в его логе нет `camera open failed`.
+4. Проверьте, что Pi и Windows в одной сети и адрес Pi правильный.
+
+### `camera_record: no video frames received`
+
+Сервис подключился, но не отдал ни одного JPEG. Смотрите лог
+`camera_service`:
+
+- камера занята другим процессом — остановите второй `camera_service`;
+- камера не открылась — проверьте `ls -l /dev/video0`;
+- камера CSI не создаёт `/dev/video0` — включите V4L2-совместимый режим;
+- сервис упал — запустите его в foreground и прочитайте ошибку.
+
+### `camera_service: camera open failed`
+
+Камера недоступна или занята. На Pi:
+
+```bash
+ls -l /dev/video*
+ps aux | grep camera_service
+```
+
+Остановите лишние процессы, которые держат камеру.
+
+### Windows: missing DLL
+
+Запускайте `camera_record.exe` из **MSYS2 UCRT64** или выполните в PowerShell:
+
+```powershell
+$env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
+```
+
+### `camera_record: cannot open output video`
+
+- создайте родительскую папку заранее;
+- проверьте права на запись;
+- попробуйте `.avi` вместо `.mp4`;
+- не используйте путь с несуществующим диском.
