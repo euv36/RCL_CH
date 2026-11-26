@@ -153,6 +153,41 @@ cmake --build --preset windows-release --target camera_record --parallel 2
 Записывается то, что видит проект, но без элементов интерфейса. Это сжатый
 поток `640×360`, а не сырой сенсор.
 
+#### Куда сохраняется файл
+
+`camera_record` пишет файл строго по пути из `--out`. Если путь относительный,
+он считается от текущего каталога. Команда выше запускается из `native-cpp`,
+поэтому `field_01.mp4` появится в `native-cpp\field_01.mp4`.
+
+Родительскую папку создайте заранее — утилита её не создаёт. Для датасета
+удобно сразу раскладывать файлы по сессиям:
+
+```powershell
+New-Item -ItemType Directory -Force `
+  C:\camera_data\field_roi_acceptance\session_01_normal | Out-Null
+
+.\build-windows-release\src\camera_record.exe `
+  --source <PI_IP> `
+  --out C:\camera_data\field_roi_acceptance\session_01_normal\clip_01_gate_edge.mp4 `
+  --seconds 60
+```
+
+Рекомендуемая структура:
+
+```text
+C:\camera_data\field_roi_acceptance\
+  session_01_normal\
+    clip_01_gate_edge.mp4
+    clip_02_no_gates.mp4
+    clip_03_negative_wall.mp4
+  session_02_dim_warm\
+  session_03_cold_overexposed\
+  annotations\
+```
+
+Снимайте в той же зоне поля и с тем же креплением камеры, где будет работать
+робот. Внутри одной сессии камеру не двигайте.
+
 ### Вариант B — запись окна `camera_ui` (если нужен вид интерфейса)
 
 Подходит, чтобы показать работу последней версии проекта: видео, оверлеи,
@@ -172,25 +207,38 @@ cmake --build --preset windows-release --target camera_record --parallel 2
 `camera_service`. Это даёт `1920×1080` и не содержит оверлеев UI.
 
 1. Остановите `camera_service`, чтобы освободить камеру.
-2. Для V4L2-камеры (`/dev/video0`):
+2. Создайте папку и перейдите в неё — файл появится в текущем каталоге:
+
+```bash
+mkdir -p ~/field_roi_acceptance/session_01_normal
+cd ~/field_roi_acceptance/session_01_normal
+```
+
+3. Для V4L2-камеры (`/dev/video0`):
 
 ```bash
 ffmpeg -f v4l2 -input_format mjpeg -video_size 1920x1080 -framerate 30 \
-  -i /dev/video0 -c:v copy -t 60 field_01.mkv
+  -i /dev/video0 -c:v copy -t 60 clip_01_gate_edge.mkv
 ```
 
 `-t 60` — длительность в секундах; `Ctrl+C` также останавливает запись.
 Если камера отдаёт не MJPEG, уберите `-c:v copy` и задайте кодек, например
 `-c:v libx264 -preset veryfast`.
 
-3. Для CSI/libcamera-камеры:
+4. Для CSI/libcamera-камеры:
 
 ```bash
-rpicam-vid -t 60000 --width 1920 --height 1080 --framerate 30 -o field_01.h264
+rpicam-vid -t 60000 --width 1920 --height 1080 --framerate 30 -o clip_01_gate_edge.h264
 ```
 
-4. После записи снова запустите `camera_service`, когда нужно вернуться к
+5. После записи снова запустите `camera_service`, когда нужно вернуться к
    онлайн-трекингу.
+
+6. Скачать файлы на Windows (из PowerShell, в нужную папку):
+
+```powershell
+scp pi@<PI_IP>:~/field_roi_acceptance/session_01_normal/clip_01_gate_edge.mkv .
+```
 
 ### Что снимать для приёмочного датасета M2
 
