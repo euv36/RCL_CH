@@ -2,8 +2,8 @@
 
 Дата: 2026-11-19  
 Проект: камера/ворота/радар/робот  
-Основной репозиторий: `C:\path\to\camera`  
-Новый native-репозиторий: `C:\path\to\camera_cpp`
+Основной репозиторий: `C:\Users\sweetener\Desktop\camera`  
+Новый native-репозиторий: `C:\Users\sweetener\Desktop\camera_cpp`
 
 > Это честный технический отчёт, а не заявление о полной готовности системы.
 > Готовность разделена на: реализовано, покрыто тестами, проверено на Windows, проверено на Pi, проверено с живой камерой.
@@ -39,7 +39,7 @@
 
 По согласованному решению создан отдельный репозиторий:
 
-- путь: `C:\path\to\camera_cpp`
+- путь: `C:\Users\sweetener\Desktop\camera_cpp`
 - ветка: `native-optimization`
 - язык: C++17
 - сборка: CMake
@@ -105,7 +105,7 @@
 
 Основные компоненты:
 
-- `C:\path\to\camera\UniKostyl\cv_kostyl.py` — точка входа ноутбука.
+- `C:\Users\sweetener\Desktop\camera\UniKostyl\cv_kostyl.py` — точка входа ноутбука.
 - `UniKostyl\unikostyl.py` — pygame UI, обработка кадров, выбор цветов, трекинг.
 - `UniKostyl\gate_cluster.py` — кластеризация компонентов и стабильность ворот.
 - `UniKostyl\radar_panel.py` — радар.
@@ -431,11 +431,11 @@ c2225ed feat(ui): add gate tools and tracking fixes
 
 Design:
 
-`C:\path\to\camera\docs\superpowers\specs\2026-11-18-native-optimization-design.md`
+`C:\Users\sweetener\Desktop\camera\docs\superpowers\specs\2026-11-18-native-optimization-design.md`
 
 Plan:
 
-`C:\path\to\camera\docs\superpowers\plans\2026-11-19-native-optimization.md`
+`C:\Users\sweetener\Desktop\camera\docs\superpowers\plans\2026-11-19-native-optimization.md`
 
 Копии в native-репозитории:
 
@@ -729,7 +729,7 @@ API:
 
 ## 6. Текущее состояние native-репозитория
 
-Путь: `C:\path\to\camera_cpp`  
+Путь: `C:\Users\sweetener\Desktop\camera_cpp`  
 Ветка: `native-optimization`  
 HEAD: `ce71c3f485bf70ead3ea1122fc233c6ffdb346d6`
 
@@ -771,7 +771,7 @@ $env:Path = 'C:\msys64\mingw64\bin;C:\msys64\usr\bin;' + $env:Path
 Чистый Windows/no-OpenCV build:
 
 ```powershell
-$env:Path = 'C:\path\to\AppData\Local\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;' + $env:Path
+$env:Path = 'C:\Users\sweetener\AppData\Local\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;' + $env:Path
 & 'C:\Program Files\CMake\bin\ctest.exe' --test-dir build-win --output-on-failure
 ```
 
@@ -801,8 +801,8 @@ $env:Path = 'C:\path\to\AppData\Local\Microsoft\WinGet\Packages\BrechtSanders.Wi
 ### Блокеры
 
 1. Pi на финальной проверке недоступен:
-   - SSH `192.168.1.50:22` — недоступен;
-   - TCP `192.168.1.50:5555` — недоступен.
+   - SSH `10.132.122.51:22` — недоступен;
+   - TCP `10.132.122.51:5555` — недоступен.
 2. Dear ImGui отсутствует в MSYS2 как `mingw-w64-x86_64-imgui`; нужен vendor или отдельная установка.
 3. Pi native smoke не выполнялся.
 4. Новый репозиторий не имеет remote и не запушен.
@@ -947,7 +947,7 @@ $env:Path = 'C:\path\to\AppData\Local\Microsoft\WinGet\Packages\BrechtSanders.Wi
 Продолжи native C++ rewrite проекта камеры/ворот.
 
 Рабочая папка:
-C:\path\to\camera_cpp
+C:\Users\sweetener\Desktop\camera_cpp
 
 Ветка:
 native-optimization
@@ -970,7 +970,7 @@ ce71c3f485bf70ead3ea1122fc233c6ffdb346d6
 - Новый репозиторий не имеет remote и не запушен.
 
 Правила:
-- не трогай и не очищай C:\path\to\camera;
+- не трогай и не очищай C:\Users\sweetener\Desktop\camera;
 - не коммить local/ и build*/;
 - не записывай пароли, ключи и токены в документы/коммиты;
 - не включай автоэкспозицию;

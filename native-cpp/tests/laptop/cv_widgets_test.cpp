@@ -1,5 +1,6 @@
 // Тест OpenCV-виджетов: геометрия, слайдер, лог и безопасная отрисовка.
 #include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
 
 #include <string>
 
@@ -12,6 +13,7 @@ int main() {
     using camera_cpp::laptop::CvRect;
     using camera_cpp::laptop::CvSlider;
     using camera_cpp::laptop::CvTextInput;
+    using camera_cpp::laptop::wrap_text_lines;
 
     const CvRect rect{10, 10, 100, 50};
     CAMERA_TEST_CHECK(rect.contains(10, 10));
@@ -47,9 +49,25 @@ int main() {
     slider.draw(empty);
     CvTextInput input;
     input.rect = {0, 0, 200, 30};
-    input.text = "192.168.1.50";
+    input.text = "10.90.163.51";
     input.draw(empty);
     log.draw(empty, {0, 0, 200, 100});
+
+    // Перенос текста: строки не шире лимита, число строк ограничено, длинное слово режется.
+    constexpr int kLimit = 60;
+    const auto wrapped = wrap_text_lines("alpha beta gamma delta epsilon", kLimit, 0.5, 3);
+    CAMERA_TEST_CHECK(!wrapped.empty());
+    CAMERA_TEST_CHECK(wrapped.size() <= 3);
+    for (const auto& line : wrapped) {
+        int baseline = 0;
+        CAMERA_TEST_CHECK(cv::getTextSize(line, cv::FONT_HERSHEY_SIMPLEX, 0.5, 1, &baseline).width <=
+                          kLimit);
+    }
+    const auto split_word = wrap_text_lines("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 30, 0.5, 10);
+    std::string rejoined;
+    for (const auto& line : split_word) rejoined += line;
+    CAMERA_TEST_CHECK(rejoined == "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    CAMERA_TEST_CHECK(wrap_text_lines("", kLimit, 0.5, 2).empty());
 
     return 0;
 }

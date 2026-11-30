@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include <opencv2/core.hpp>
@@ -32,5 +33,16 @@ PreviewRect fit_rect(int window_w, int window_h, int image_w, int image_h);
 // Возвращает false, если точка вне вписанного кадра.
 bool preview_point_to_image(const PreviewRect& fitted, int rel_x, int rel_y,
                            int image_w, int image_h, int& out_x, int& out_y);
+
+// Переводит drag-выделение из preview в пиксельный прямоугольник кадра.
+// Нормализует направление, добавляет конечный пиксель и обрезает по кадру.
+struct SelectionResult {
+    bool ok = false;
+    cv::Rect rect;
+    std::string reason;
+};
+
+SelectionResult map_preview_selection(const PreviewRect& fitted, cv::Point start,
+                                       cv::Point end, int image_w, int image_h);
 
 } // namespace camera_cpp::laptop

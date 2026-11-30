@@ -17,17 +17,17 @@ constexpr std::array<const char*, 8> kUserEditableControls{
 const char* cam_apply_status_text(CamApplyStatus status) {
     switch (status) {
         case CamApplyStatus::Idle:
-            return "Ожидание";
+            return "Ozhidanie";
         case CamApplyStatus::Sending:
-            return "Отправка запроса на Pi...";
+            return "Otpravka zaprosa na Pi...";
         case CamApplyStatus::Applied:
-            return "Применено локально: настройки сохранены";
+            return "Primeneno lokalno: nastroyki sohraneny";
         case CamApplyStatus::Rejected:
-            return "Отклонено: Pi сообщил об ошибке";
+            return "Otkloneno: Pi soobshchil ob oshibke";
         case CamApplyStatus::Offline:
-            return "Pi недоступен: настройки не применены";
+            return "Pi nedostupen: nastroyki ne primeneny";
     }
-    return "Неизвестное состояние";
+    return "Neizvestnoe sostoyanie";
 }
 
 bool cam_control_is_user_editable(const std::string& name) {

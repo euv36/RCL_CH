@@ -13,6 +13,8 @@ Changes in this update:
 Validation limitation: this environment does not have OpenCV or libzmq development packages, so the changed C++ targets could not be compiled here. The updated loopback integration test must be run after configuring on a system with those dependencies.
 
 - Gate calibration is re-published for 10 seconds after the first Pi video frame, avoiding PUB/SUB slow-joiner loss when the service starts after the GUI.
-- Updated the active Pi address in user-facing defaults and deployment helpers to `192.168.1.50`; historical audit records remain unchanged.
+- Updated the active Pi address in user-facing defaults and deployment helpers to `10.90.163.51`; historical audit records remain unchanged.
 - If the Pi video stream stalls and then resumes, the PC republishes the saved gate configuration for another 10-second synchronization window.
 - User calibration files (`saved_gates.json`, camera settings and field calibration files) are intentionally excluded from the update archive so deployment cannot overwrite personal configuration.
+
+M3 (2026-11-27): `saved_gates.json.bak` is user data; exclude it from update/source archives and copy it with `saved_gates.json` when present.

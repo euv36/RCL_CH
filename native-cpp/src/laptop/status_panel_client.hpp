@@ -45,6 +45,10 @@ struct PiFieldRegionStatus {
     std::optional<int> lab_a_mode;
     std::optional<int> lab_b_mode;
     std::optional<int> boundary_margin_px;
+    std::optional<int> candidate_pixels;
+    std::optional<int> processing_width;
+    std::optional<int> processing_height;
+    std::optional<std::string> color_order;
 };
 
 // Поэтапные тайминги vision Pi в миллисекундах.
@@ -69,6 +73,17 @@ struct PiPerformanceStatus {
     std::optional<std::uint64_t> estimated_missed_frame_periods;
     std::optional<float> rss_mb;
     std::optional<float> cpu_percent;
+    std::optional<float> fps_now;
+    std::optional<float> fps_ema;
+    std::optional<float> average_publish_fps_run;
+    std::optional<float> p1_low_fps_window;
+    std::optional<std::uint64_t> p1_low_window_samples;
+    std::optional<float> camera_read_ms;
+    std::optional<float> previous_publish_ms;
+    std::optional<std::uint64_t> publish_failures_run;
+    std::optional<std::uint64_t> frames_processed_run;
+    std::optional<std::uint64_t> frames_published_run;
+    std::optional<std::uint64_t> resources_age_ms;
 };
 
 // Разобранный статус Pi; stale=true означает, что данные устарели.

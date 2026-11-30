@@ -163,6 +163,33 @@ int main() {
     CAMERA_TEST_CHECK(status.at("src").get<std::string>() == "pi");
     CAMERA_TEST_CHECK(status.at("gates").is_object());
     CAMERA_TEST_CHECK(status.at("gates").at("1").contains("area"));
+    CAMERA_TEST_CHECK(status.contains("performance"));
+    const json& perf = status.at("performance");
+    CAMERA_TEST_CHECK(perf.at("frames_processed_run").get<std::uint64_t>() >= 1);
+    CAMERA_TEST_CHECK(perf.at("average_fps_run").get<double>() >= 0.0);
+    CAMERA_TEST_CHECK(perf.at("vision_processing_ms").get<double>() >= 0.0);
+    CAMERA_TEST_CHECK(perf.at("camera_read_ms").get<double>() >= 0.0);
+    CAMERA_TEST_CHECK(perf.contains("average_publish_fps_run"));
+    CAMERA_TEST_CHECK(perf.contains("publish_failures_run"));
+    CAMERA_TEST_CHECK(perf.contains("frames_published_run"));
+    // Host (non-Linux) resource metrics must be absent, not -1 or 0.
+    CAMERA_TEST_CHECK(!perf.contains("cpu_percent"));
+    CAMERA_TEST_CHECK(!perf.contains("rss_mb"));
+
+    // Second multipart frame: interval metrics are present; 1% low needs M >= 100.
+    zmq_msg_t image2;
+    zmq_msg_t status2;
+    zmq_msg_init(&image2);
+    zmq_msg_init(&status2);
+    CAMERA_TEST_CHECK(zmq_recvmsg(video, &image2, 0) >= 0);
+    CAMERA_TEST_CHECK(zmq_recvmsg(video, &status2, 0) >= 0);
+    const std::string status2_text(static_cast<const char*>(zmq_msg_data(&status2)), zmq_msg_size(&status2));
+    const json second = json::parse(status2_text);
+    CAMERA_TEST_CHECK(second.at("performance").at("fps_now").get<double>() > 0.0);
+    CAMERA_TEST_CHECK(second.at("performance").at("fps_ema").get<double>() > 0.0);
+    CAMERA_TEST_CHECK(!second.at("performance").contains("p1_low_fps_window"));
+    zmq_msg_close(&image2);
+    zmq_msg_close(&status2);
     zmq_msg_close(&image);
     zmq_msg_close(&status_msg);
     zmq_close(video);
@@ -233,6 +260,49 @@ int main() {
     zmq_close(colors);
     zmq_ctx_term(context);
     service_thread.join();
+
+    std::ifstream perf_in(service_log);
+    const std::string perf_text((std::istreambuf_iterator<char>(perf_in)), std::istreambuf_iterator<char>());
+    std::size_t perf_lines = 0;
+    for (std::size_t pos = 0; (pos = perf_text.find("PI fps now=", pos)) != std::string::npos; pos += 11) {
+        ++perf_lines;
+    }
+    CAMERA_TEST_CHECK(perf_lines >= 1);
+    CAMERA_TEST_CHECK(perf_lines <= 11); // ~10 s run at 50 ms/frame, at most one line per second.
+    CAMERA_TEST_CHECK(perf_text.find("cpu=n/a rss=n/a") != std::string::npos);
+
+    // Bounded single-frame run must still exit 0 with the telemetry wired in.
+    const fs::path one_dir = dir / "one";
+    fs::create_directories(one_dir, ec);
+    CAMERA_TEST_CHECK(!ec);
+    const std::string one_command =
+        std::string("\"") + CAMERA_SERVICE_PATH + "\""
+        " --fake-camera --bind-host 127.0.0.1 --laptop-ip 127.0.0.1"
+        " --port-video 15556 --port-colors 15558 --cam-settings-port 15560"
+        " --no-serial --gates-file \"" + (one_dir / "saved_gates.json").string() + "\""
+        " --max-frames 1 --frame-delay-ms 0 > \"" + (one_dir / "service.log").string() + "\" 2>&1";
+    CAMERA_TEST_CHECK(std::system(("\"" + one_command + "\"").c_str()) == 0);
+
+    // --no-perf-line suppresses the terminal line only; JSON telemetry stays live.
+    const fs::path quiet_dir = dir / "quiet";
+    fs::create_directories(quiet_dir, ec);
+    CAMERA_TEST_CHECK(!ec);
+    const std::string quiet_command =
+        std::string("\"") + CAMERA_SERVICE_PATH + "\""
+        " --fake-camera --bind-host 127.0.0.1 --laptop-ip 127.0.0.1"
+        " --port-video 15561 --port-colors 15562 --cam-settings-port 15563"
+        " --no-serial --gates-file \"" + (quiet_dir / "saved_gates.json").string() + "\""
+        " --test-state-file \"" + (quiet_dir / "state.json").string() + "\""
+        " --max-frames 40 --frame-delay-ms 50 --no-perf-line"
+        " > \"" + (quiet_dir / "service.log").string() + "\" 2>&1";
+    CAMERA_TEST_CHECK(std::system(("\"" + quiet_command + "\"").c_str()) == 0);
+    std::ifstream quiet_in(quiet_dir / "service.log");
+    const std::string quiet_text((std::istreambuf_iterator<char>(quiet_in)),
+                                 std::istreambuf_iterator<char>());
+    CAMERA_TEST_CHECK(quiet_text.find("PI fps now=") == std::string::npos);
+    const json quiet_state = read_json_file_retry(quiet_dir / "state.json", 1000);
+    CAMERA_TEST_CHECK(!quiet_state.is_null());
+    CAMERA_TEST_CHECK(quiet_state.at("performance").at("frames_processed_run").get<std::uint64_t>() >= 1);
 
     fs::remove_all(dir, ec);
     return 0;

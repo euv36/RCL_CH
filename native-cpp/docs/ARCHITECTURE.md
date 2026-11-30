@@ -90,3 +90,13 @@ This document does not declare the system production-ready, does not certify the
 - The GUI must not be run through PuTTY X11 forwarding. See `docs/PC_UI_WORKFLOW.md` for the current documented direction, firewall and startup details.
 - In a combined deployment where `robot_core` owns `/dev/serial0`, run the camera service with `--no-serial`; verify that integration profile before any hardware action.
 - This topology is documented, not proof of current reachability or hardware operation.
+
+## M3 user calibration backup — 2026-11-27
+
+`saved_gates.json` remains the authoritative local gate config. `saved_gates.json.bak` is a one-level previous-file backup next to it, written before each successful gate mutation; it is runtime user data, not source, and is excluded from archives. UNDO restores only the selected G1/G2 slot from this backup.
+
+## M4 Pi performance telemetry — 2026-11-28
+
+`PerformanceMetrics` in `src/pi_camera/performance_metrics.{hpp,cpp}` (`camera_pi_logic`) owns all run-performance state: inter-frame `dt`, `fps_now`, frame-sampled `fps_ema` (0.82/0.18), lifetime `average_fps_run`, lifetime `minimum_inter_frame_fps_run`, 1%-low over the last 3000 intervals (`p1_low_fps_window`, requires at least 100 samples), missed-period estimate, capture/vision/publish stage times, processed/published counters and Linux CPU/RSS samples. `PerformanceReporter` formats the `PI fps ...` terminal line at most once per second; `--no-perf-line` disables only that line. The 1% low is cached and recomputed at most once per second (spec §4.1), so per-frame `snapshot()` is O(1); no pre-M4 host baseline exists for a before/after comparison.
+
+`service_main` publishes an additive `performance` object. Unavailable measurements are omitted from JSON, not sent as `0` or `-1`; the legacy root `fps` and `vision_timing_ms` are unchanged. `camera_read_ms` covers grab+retrieve+downscale (`CameraEngine::read_reusing`), `vision_processing_ms` is `TrackingEngine::last_stage_ms().total_ms`, `previous_publish_ms` covers JPEG encode plus both ZMQ sends and is exposed one frame later. Pi build/runtime, hardware camera, thermal behaviour and 24+ FPS remain unverified.

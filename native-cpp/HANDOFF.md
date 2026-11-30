@@ -6,24 +6,24 @@ This is a continuation handoff, **not a completion report**. Do not claim the na
 
 ## Repositories
 
-- New native project: `C:\path\to\camera_cpp`
+- New native project: `C:\Users\sweetener\Desktop\camera_cpp`
 - Branch: `native-optimization`
 - Native `HEAD`: `ce71c3f485bf70ead3ea1122fc233c6ffdb346d6`
 - Remote: **none configured in `camera_cpp`**. The user had requested push, but push did not happen.
-- Original reference project: `C:\path\to\camera`
+- Original reference project: `C:\Users\sweetener\Desktop\camera`
   - Do not reset, clean, delete, or overwrite its dirty/untracked user work.
   - Approved spec/plan were read from this repository.
 - The native project is the continuation target; the original project is legacy/reference.
 
 ## Approved design and implementation plan
 
-- Design: `C:\path\to\camera\docs\superpowers\specs\2026-11-18-native-optimization-design.md`
-- Implementation plan: `C:\path\to\camera\docs\superpowers\plans\2026-11-19-native-optimization.md`
+- Design: `C:\Users\sweetener\Desktop\camera\docs\superpowers\specs\2026-11-18-native-optimization-design.md`
+- Implementation plan: `C:\Users\sweetener\Desktop\camera\docs\superpowers\plans\2026-11-19-native-optimization.md`
 - Native repo contains copies of both:
-  - `C:\path\to\camera_cpp\docs\spec.md`
-  - `C:\path\to\camera_cpp\docs\implementation_plan.md`
+  - `C:\Users\sweetener\Desktop\camera_cpp\docs\spec.md`
+  - `C:\Users\sweetener\Desktop\camera_cpp\docs\implementation_plan.md`
 - Execution ledger:
-  - `C:\path\to\camera_cpp\.superpowers\sdd\2026-11-19-native-optimization\progress.md`
+  - `C:\Users\sweetener\Desktop\camera_cpp\.superpowers\sdd\2026-11-19-native-optimization\progress.md`
 
 ## What is committed and currently green
 
@@ -50,7 +50,7 @@ $env:Path = 'C:\msys64\mingw64\bin;C:\msys64\usr\bin;' + $env:Path
 ```
 
 ```powershell
-$env:Path = 'C:\path\to\AppData\Local\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;' + $env:Path
+$env:Path = 'C:\Users\sweetener\AppData\Local\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;' + $env:Path
 & 'C:\Program Files\CMake\bin\ctest.exe' --test-dir build-win --output-on-failure
 # 12/12 passed
 ```
@@ -101,8 +101,8 @@ These are **local native-core readiness**, not live deployment readiness.
 
 Final probe saw:
 
-- SSH `192.168.1.50:22`: unreachable
-- TCP `192.168.1.50:5555`: unreachable
+- SSH `10.132.122.51:22`: unreachable
+- TCP `10.132.122.51:5555`: unreachable
 
 Therefore:
 
@@ -115,8 +115,8 @@ Therefore:
 
 SSH key for future use was generated earlier:
 
-- Private: `C:\path\to\.ssh\rpi_native_optimization_ed25519`
-- Public: `C:\path\to\.ssh\rpi_native_optimization_ed25519.pub`
+- Private: `C:\Users\sweetener\.ssh\rpi_native_optimization_ed25519`
+- Public: `C:\Users\sweetener\.ssh\rpi_native_optimization_ed25519.pub`
 - Fingerprint: `SHA256:d5RqiC3u6jsZzt04/25V/4YoCknSpofmGeF8jGgH7u4`
 
 Do not put its contents, passwords, or tokens in files/commits/reports. Earlier user approved installing the key and said Pi would be reachable; direct key login was never verified in this session.

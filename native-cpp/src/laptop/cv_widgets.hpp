@@ -2,6 +2,7 @@
 
 #include <deque>
 #include <string>
+#include <vector>
 
 #include <opencv2/core.hpp>
 
@@ -37,6 +38,10 @@ struct CvSlider {
     void draw(cv::Mat& canvas) const;
     int value_from_x(int px) const noexcept;
 };
+
+// Разбивает текст на строки не шире max_width; лишние строки отбрасываются.
+std::vector<std::string> wrap_text_lines(const std::string& text, int max_width, double scale,
+                                         int max_lines);
 
 // Поле ввода IP/индекса камеры.
 struct CvTextInput {

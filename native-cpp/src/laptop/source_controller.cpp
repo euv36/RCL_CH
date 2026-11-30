@@ -73,7 +73,7 @@ ConnectRequest invalid(const std::string& message) {
 ConnectRequest parse_connect(const std::string& text) {
     const std::string value = trim(text);
     if (value.empty()) {
-        return invalid("Пустой адрес источника");
+        return invalid("Pustoy adres istochnika");
     }
 
     std::string lowered = value;
@@ -90,7 +90,7 @@ ConnectRequest parse_connect(const std::string& text) {
     if (is_all_digits(value)) {
         long long index = 0;
         if (!parse_number(value, index) || index > kMaxCameraIndex) {
-            return invalid("Номер камеры вне диапазона 0..64");
+            return invalid("Nomer kamery vne diapazona 0..64");
         }
         ConnectRequest request;
         request.kind = AppState::SourceKind::Local;
@@ -100,7 +100,7 @@ ConnectRequest parse_connect(const std::string& text) {
     }
 
     if (std::count(value.begin(), value.end(), ':') > 1) {
-        return invalid("Некорректный адрес источника");
+        return invalid("Nekorrektnyy adres istochnika");
     }
     const auto colon = value.find(':');
     const std::string_view host = colon == std::string::npos ? std::string_view(value) : std::string_view(value).substr(0, colon);
@@ -109,12 +109,12 @@ ConnectRequest parse_connect(const std::string& text) {
         long long parsed_port = 0;
         const std::string_view port_text = std::string_view(value).substr(colon + 1);
         if (!parse_number(port_text, parsed_port) || parsed_port < 1 || parsed_port > 65535) {
-            return invalid("Порт вне диапазона 1..65535");
+            return invalid("Port vne diapazona 1..65535");
         }
         port = static_cast<int>(parsed_port);
     }
     if (!is_hostname(host)) {
-        return invalid("Некорректный адрес источника");
+        return invalid("Nekorrektnyy adres istochnika");
     }
 
     ConnectRequest request;
@@ -141,7 +141,7 @@ void apply_connect(AppState& state, const ConnectRequest& request) {
     state.pi_port = request.port;
     state.camera_source_text = request.camera_source_text;
     state.connect_error.clear();
-    state.pi_status_summary = "Адрес принят; ожидание статуса";
+    state.pi_status_summary = "Adres prinyat; ozhidanie statusa";
 }
 
 void append_source_text(AppState& state, std::string_view text) {

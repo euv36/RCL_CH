@@ -8,7 +8,7 @@
 
 **Tech Stack:** C++20/23, CMake (MSYS2 MinGW on Windows, system GCC on Pi), OpenCV 4/5, libzmq, GoogleTest/Catch2, SDL2/ImGui (laptop only), V4L2 (Pi).
 
-**Spec:** `docs/spec.md`, `docs/implementation_plan.md`, original reference `C:\path\to\camera`.
+**Spec:** `docs/spec.md`, `docs/implementation_plan.md`, original reference `C:\Users\sweetener\Desktop\camera`.
 
 **Execution priority (per user):** FPS optimization → Sanitizers/static analysis → `cam set` correctness (after baseline in Task 1). Subagent-driven execution: cpp-pro, debugger, performance-engineer, code-reviewer.
 
@@ -65,19 +65,19 @@ For each line above, the owning task adds a test that pins the behavior.
 - Create: `local/pi_smoke_summary.json` (ignored)
 
 - [ ] **Step 1: Deploy current source to Pi and build.**
-  Run: `PI_HOST=192.168.1.50 bash scripts/deploy_pi_temp.sh` (or tar+ssh equivalent).
+  Run: `PI_HOST=10.90.163.51 bash scripts/deploy_pi_temp.sh` (or tar+ssh equivalent).
   Expected: build succeeds, `camera_service` binary exists.
 
-- [ ] **Step 2: Start service with `--no-serial`, bind host 192.168.1.50.**
-  Run: `nohup ./build/src/camera_service --no-serial --bind-host 192.168.1.50 --port-video 5555 --port-colors 5557 --cam-settings-port 5559 > service.log 2>&1 & echo $! > service.pid`
+- [ ] **Step 2: Start service with `--no-serial`, bind host 10.90.163.51.**
+  Run: `nohup ./build/src/camera_service --no-serial --bind-host 10.90.163.51 --port-video 5555 --port-colors 5557 --cam-settings-port 5559 > service.log 2>&1 & echo $! > service.pid`
   Expected: ports 5555/5557/5559 listening.
 
 - [ ] **Step 3: Run smoke and record FPS.**
-  Run: `python tests/integration/pi_service_smoke.py --host 192.168.1.50 --duration 10 --output local/pi_smoke_summary.json`
+  Run: `python tests/integration/pi_service_smoke.py --host 10.90.163.51 --duration 10 --output local/pi_smoke_summary.json`
   Expected: `ok=true`, `valid_jpeg>=1`, `valid_json>=1`, record `fps`.
 
 - [ ] **Step 4: Probe CAM SET.**
-  Run: `python tests/integration/pi_service_smoke.py --host 192.168.1.50 --duration 5 --probe-cam-set`
+  Run: `python tests/integration/pi_service_smoke.py --host 10.90.163.51 --duration 5 --probe-cam-set`
   Expected: log shows apply attempt; readback status in `service.log`.
 
 - [ ] **Step 5: Document baseline in `docs/VERIFICATION.md` and `TASKS_LOG.md`.**
@@ -163,3 +163,7 @@ Hypotheses to verify:
 Plan saved. Please review. Does it capture what you want?
 
 Given the interdependent interfaces (cam set touches Pi + laptop + tests) and hardware verification required, I recommend **Subagent-driven** execution: cpp-pro for architecture/fixes, debugger for cam set, performance-engineer for FPS, code-reviewer per module. Then whole-branch review. Does the plan capture what you want, and which approach should we use?
+
+## M4 addendum — 2026-11-28
+
+M4 `pi-performance-telemetry` implements the measurement basis for Task 3 (profiling) without closing its checkboxes. Spec: `docs/superpowers/specs/2026-11-25-m4-pi-performance-telemetry.md` (APPROVED). Plan: `docs/superpowers/plans/2026-11-28-m4-pi-performance-telemetry.md`. Task 3 steps 2 and 4 still require real Pi profiling and sustained measurement.

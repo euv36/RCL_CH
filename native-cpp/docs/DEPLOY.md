@@ -19,13 +19,13 @@
 ## Переменные окружения
 
 ```bash
-export PI_HOST=192.168.1.50          # Raspberry Pi address
-export PI_USER=pi
+export PI_HOST=10.90.163.51          # Raspberry Pi address
+export PI_USER=twox
 export PI_DIR=/tmp/camera_cpp_smoke
-export PC_HOST=192.168.1.10        # Windows PC address (camera_ui)
+export PC_HOST=10.90.163.120        # Windows PC address (camera_ui)
 ```
 
-`PC_HOST` — IP Windows-компьютера, на котором `camera_ui` слушает команды на TCP 5557/5559 (передаётся как `--laptop-ip`). Значение `192.168.1.10` было видно в баннере SSH на Pi как адрес клиента, но обязательно сверьте его с `ipconfig` на Windows. Pi публикует видео на всех интерфейсах через `--bind-host '*'`. Для локальной проверки без UI на другом компьютере используйте `127.0.0.1`.
+`PC_HOST` — IP Windows-компьютера, на котором `camera_ui` слушает команды на TCP 5557/5559 (передаётся как `--laptop-ip`). Значение `10.90.163.120` было видно в баннере SSH на Pi как адрес клиента, но обязательно сверьте его с `ipconfig` на Windows. Pi публикует видео на всех интерфейсах через `--bind-host '*'`. Для локальной проверки без UI на другом компьютере используйте `127.0.0.1`.
 
 ## 1. Подготовка и резервная копия
 
@@ -110,3 +110,5 @@ ssh "${PI_USER}@${PI_HOST}" \
 ## 6. Документирование
 
 Фактические команды, вывод, версии пакетов, тайминги и все незавершённые пункты вносятся в `docs/VERIFICATION.md`. Пока hardware-прогон не выполнен, все утверждения остаются `[UNVERIFIED ON HARDWARE]`.
+
+M3 addendum (2026-11-27): if `saved_gates.json.bak` exists, copy it with `saved_gates.json` as user data and include it in the checksum; if absent, skip it. Never include `.bak` in source archives.

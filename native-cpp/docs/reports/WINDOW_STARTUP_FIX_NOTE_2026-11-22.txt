@@ -12,7 +12,7 @@
 
 После замены в MSYS2 UCRT64 из каталога camera_cpp выполнить:
   cmake --build --preset windows-release --target camera_ui --parallel 2
-  ./build-windows-release/src/camera_ui.exe --source=192.168.1.50
+  ./build-windows-release/src/camera_ui.exe --source=10.90.163.51
 
 После появления окна нажать CONNECT. --source только заполняет поле адреса.
 Это исходный патч; в этой среде Windows-сборка не выполнялась.

@@ -1,6 +1,7 @@
 #include "camera_engine.hpp"
 #include "cam_settings.hpp"
 #include "color_listener.hpp"
+#include "performance_metrics.hpp"
 #include "serial_link.hpp"
 #include "status_builder.hpp"
 
@@ -15,6 +16,7 @@
 #include <map>
 #include <limits>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -206,10 +208,12 @@ void print_usage() {
     std::cout << "Usage: camera_service [--laptop-ip <ip>] [--device <path>] [--port-video <port>] "
               << "[--port-colors <port>] [--cam-settings-port <port>] [--bind-host <host>] "
               << "[--self-mask-cx <0-1>] [--self-mask-cy <0-1>] [--self-mask-r <0-1>] "
-              << "[--self-mask-r2 <0-1>] [--self-mask-enabled] [--serial <path>] [--no-serial] [--once]\n";
+              << "[--self-mask-r2 <0-1>] [--self-mask-enabled] [--serial <path>] [--no-serial] [--once] "
+              << "[--no-perf-line]\n";
     std::cout << "  --laptop-ip         Windows PC address hosting command PUB sockets (default 127.0.0.1).\n";
     std::cout << "  --serial <path>     Arduino UART path (default /dev/serial0); silently skipped if absent.\n";
     std::cout << "  --no-serial         Disable the robot serial link even if the port exists.\n";
+    std::cout << "  --no-perf-line      Disable the periodic PI performance line (JSON telemetry stays).\n";
     std::cout << "  --port-video        Video/status publish port (default 5555).\n";
     std::cout << "  --port-colors       Gate color listener port (default 5557).\n";
     std::cout << "  --cam-settings-port CAM SET listener port (default 5559).\n";
@@ -336,6 +340,7 @@ int main(int argc, char** argv) {
     bool fake_camera = false;
     bool no_serial = false;
     bool once = false;
+    bool no_perf_line = false;
     SelfMask self_mask{false, 0.5F, 0.5F, 0.22F, 0.0F};
 
     for (int i = 1; i < argc; ++i) {
@@ -381,6 +386,8 @@ int main(int argc, char** argv) {
             fake_camera = true;
         } else if (arg == "--no-serial") {
             no_serial = true;
+        } else if (arg == "--no-perf-line") {
+            no_perf_line = true;
         } else if (arg == "--once") {
             once = true;
         } else if (arg == "--self-mask-cx") {
@@ -523,47 +530,25 @@ int main(int argc, char** argv) {
     std::array<GateSerialState, 3> serial_states{};
     const auto service_started = std::chrono::steady_clock::now();
     auto last_heartbeat = service_started;
-    auto previous = service_started;
-    auto next_frame = previous;
-    bool have_previous_frame = false;
-    float fps = 0.0F;
-    double min_fps = std::numeric_limits<double>::infinity();
-    double last_inter_frame_ms = 0.0;
-    double last_frame_cycle_ms = 0.0;
-    std::uint64_t estimated_missed_frame_periods = 0;
-    int frames_processed = 0;
-    int frames_published = 0;
+    auto next_frame = service_started;
+    PerformanceMetrics metrics(service_started);
+    PerformanceReporter reporter(service_started);
     ProcessResourceSample previous_resources = read_process_resources();
     auto previous_resource_sample_time = service_started;
-    double process_cpu_percent = -1.0;
-    double process_rss_mb = previous_resources.rss_mb;
 
-    while (max_frames == 0 || frames_processed < max_frames) {
+    while (max_frames == 0
+           || metrics.frames_processed() < static_cast<std::uint64_t>(max_frames)) {
         const auto read_start = std::chrono::steady_clock::now();
         camera_cpp::EngineFrame frame;
         if (!engine.read_reusing(frame)) {
             std::cerr << "camera read failed" << std::endl;
             break;
         }
-        ++frames_processed;
 
         const auto now = std::chrono::steady_clock::now();
-        const double seconds = std::chrono::duration<double>(now - previous).count();
-        previous = now;
-        last_inter_frame_ms = have_previous_frame ? seconds * 1000.0 : 0.0;
-        if (have_previous_frame && seconds > 0.0) {
-            const double instantaneous = 1.0 / seconds;
-            min_fps = std::min(min_fps, instantaneous);
-            fps = fps == 0.0F ? static_cast<float>(instantaneous)
-                              : fps * 0.82F + static_cast<float>(instantaneous) * 0.18F;
-            const double target_fps = frame.negotiated.fps > 0 ? frame.negotiated.fps : 30.0;
-            const double expected_interval = 1.0 / target_fps;
-            if (seconds > expected_interval * 1.5) {
-                const auto periods = static_cast<std::uint64_t>(std::ceil(seconds / expected_interval));
-                estimated_missed_frame_periods += periods > 0 ? periods - 1 : 0;
-            }
-        }
-        have_previous_frame = true;
+        metrics.on_frame_read(
+            now, std::chrono::duration<double, std::milli>(now - read_start).count(),
+            frame.negotiated.fps);
         track_input.portrait_rgb = &frame.processing_frame;
 
         // Snapshot shared state once per frame. No lock is held during tracking.
@@ -586,6 +571,8 @@ int main(int argc, char** argv) {
         }
 
         const auto tracked = tracking.track(track_input);
+        const auto stage_times = tracking.last_stage_ms();
+        metrics.on_frame_tracked(stage_times.total_ms);
         std::array<GateStatus, 3> statuses{};
         for (std::size_t index = 0; index < statuses.size(); ++index) {
             const auto& result = tracked[index];
@@ -620,7 +607,7 @@ int main(int argc, char** argv) {
             }
         }
 
-        auto status = StatusBuilder{}.build(statuses, fps, {640, 360}, "pi");
+        auto status = StatusBuilder{}.build(statuses, metrics.legacy_fps(), {640, 360}, "pi");
         const auto& field_region = tracking.last_field_region();
         status["field_region"] = {
             {"enabled", field_region.enabled},
@@ -630,8 +617,11 @@ int main(int argc, char** argv) {
             {"lab_a_mode", field_region.lab_a_mode},
             {"lab_b_mode", field_region.lab_b_mode},
             {"boundary_margin_px", field_region.boundary_margin_px},
+            {"candidate_pixels", field_region.candidate_pixels},
+            {"processing_width", field_region.processing_width},
+            {"processing_height", field_region.processing_height},
+            {"color_order", field_region.color_order},
         };
-        const auto stage_times = tracking.last_stage_ms();
         status["vision_timing_ms"] = {
             {"color_conversion", stage_times.cvt_ms},
             {"field_region", stage_times.field_region_ms},
@@ -640,19 +630,34 @@ int main(int argc, char** argv) {
             {"cluster", stage_times.cluster_ms},
             {"total", stage_times.total_ms},
         };
-        const double service_elapsed_s = std::max(
-            1e-6, std::chrono::duration<double>(now - service_started).count());
-        const double average_fps = static_cast<double>(frames_processed) / service_elapsed_s;
-        status["performance"] = {
-            {"average_fps_run", average_fps},
-            {"minimum_inter_frame_fps_run", std::isfinite(min_fps) ? min_fps : 0.0},
-            {"inter_frame_ms", last_inter_frame_ms},
-            {"previous_frame_cycle_ms", last_frame_cycle_ms},
-            {"vision_processing_ms", stage_times.total_ms},
-            {"estimated_missed_frame_periods", estimated_missed_frame_periods},
-            {"rss_mb", process_rss_mb},
-            {"cpu_percent", process_cpu_percent},
+        const PerformanceSnapshot perf = metrics.snapshot(now);
+        nlohmann::json performance = {
+            {"average_fps_run", perf.average_fps_run},
+            {"average_publish_fps_run", perf.average_publish_fps_run},
+            {"vision_processing_ms", perf.vision_processing_ms},
+            {"estimated_missed_frame_periods", perf.estimated_missed_frame_periods},
+            {"publish_failures_run", perf.publish_failures_run},
+            {"frames_processed_run", perf.frames_processed_run},
+            {"frames_published_run", perf.frames_published_run},
         };
+        const auto put = [&](const char* key, const auto& value) {
+            if (value.has_value()) {
+                performance[key] = *value;
+            }
+        };
+        put("fps_now", perf.fps_now);
+        put("fps_ema", perf.fps_ema);
+        put("minimum_inter_frame_fps_run", perf.minimum_inter_frame_fps_run);
+        put("p1_low_fps_window", perf.p1_low_fps_window);
+        put("p1_low_window_samples", perf.p1_low_window_samples);
+        put("inter_frame_ms", perf.inter_frame_ms);
+        put("previous_frame_cycle_ms", perf.previous_frame_cycle_ms);
+        put("camera_read_ms", perf.camera_read_ms);
+        put("previous_publish_ms", perf.previous_publish_ms);
+        put("cpu_percent", perf.cpu_percent);
+        put("rss_mb", perf.rss_mb);
+        put("resources_age_ms", perf.resources_age_ms);
+        status["performance"] = std::move(performance);
         // Publish every detected colour fragment separately. The current
         // aggregate gate result remains backward-compatible under found/angle,
         // while the next geometric-hypothesis stage can consume this evidence.
@@ -669,30 +674,40 @@ int main(int argc, char** argv) {
             status["gates"][std::to_string(index + 1)]["fragments"] = std::move(fragments);
             status["gates"][std::to_string(index + 1)]["fragment_count"] = tracked[index].fragments.size();
         }
-        if (publish_status_video(publisher, frame.processing_frame, status)) {
-            ++frames_published;
-        }
-        last_frame_cycle_ms = std::chrono::duration<double, std::milli>(
-            std::chrono::steady_clock::now() - read_start).count();
+        const auto publish_start = std::chrono::steady_clock::now();
+        const bool status_published = publish_status_video(publisher, frame.processing_frame, status);
+        const auto publish_end = std::chrono::steady_clock::now();
+        metrics.on_frame_published(
+            status_published,
+            std::chrono::duration<double, std::milli>(publish_end - publish_start).count());
+        metrics.on_frame_cycle(
+            std::chrono::duration<double, std::milli>(publish_end - read_start).count());
         const auto resource_sample_time = std::chrono::steady_clock::now();
         if (std::chrono::duration<double>(resource_sample_time - previous_resource_sample_time).count() >= 1.0) {
             const ProcessResourceSample current_resources = read_process_resources();
             const double wall_seconds = std::chrono::duration<double>(
                 resource_sample_time - previous_resource_sample_time).count();
-            if (current_resources.cpu_seconds >= 0.0 && previous_resources.cpu_seconds >= 0.0 && wall_seconds > 0.0) {
-                process_cpu_percent = std::max(0.0,
-                    (current_resources.cpu_seconds - previous_resources.cpu_seconds) / wall_seconds * 100.0);
+            std::optional<double> cpu_sample;
+            std::optional<double> rss_sample;
+            if (current_resources.cpu_seconds >= 0.0 && previous_resources.cpu_seconds >= 0.0
+                && wall_seconds > 0.0) {
+                cpu_sample = std::max(0.0,
+                    (current_resources.cpu_seconds - previous_resources.cpu_seconds)
+                        / wall_seconds * 100.0);
             }
-            process_rss_mb = current_resources.rss_mb;
+            if (current_resources.rss_mb >= 0.0) {
+                rss_sample = current_resources.rss_mb;
+            }
+            metrics.on_resource_sample(resource_sample_time, cpu_sample, rss_sample);
             previous_resources = current_resources;
             previous_resource_sample_time = resource_sample_time;
         }
 
         if (!test_state_file.empty()) {
             nlohmann::json snapshot;
-            snapshot["frames"] = frames_processed;
-            snapshot["published"] = frames_published;
-            snapshot["fps"] = fps;
+            snapshot["frames"] = metrics.frames_processed();
+            snapshot["published"] = metrics.frames_published();
+            snapshot["fps"] = metrics.legacy_fps();
             snapshot["performance"] = status["performance"];
             snapshot["field_region"] = status["field_region"];
             snapshot["vision_timing_ms"] = status["vision_timing_ms"];
@@ -722,6 +737,9 @@ int main(int argc, char** argv) {
             atomic_write_text(test_state_file, snapshot.dump(), &state_error);
         }
 
+        if (!no_perf_line) {
+            reporter.maybe_report(std::chrono::steady_clock::now(), perf);
+        }
         next_frame += std::chrono::milliseconds(frame_delay_ms);
         if (next_frame < std::chrono::steady_clock::now()) {
             next_frame = std::chrono::steady_clock::now();
@@ -737,7 +755,7 @@ int main(int argc, char** argv) {
     settings_listener.shutdown();
 
     if (once || max_frames > 0) {
-        return frames_processed > 0 && frames_published > 0 ? 0 : 1;
+        return metrics.frames_processed() > 0 && metrics.frames_published() > 0 ? 0 : 1;
     }
     std::cout << "service stopped" << std::endl;
     return 0;

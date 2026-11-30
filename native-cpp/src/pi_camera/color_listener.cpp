@@ -3,10 +3,13 @@
 #include <algorithm>
 #include <cerrno>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <limits>
 #include <optional>
 #include <utility>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 #include <zmq.h>
@@ -20,8 +23,18 @@ namespace {
 
 constexpr std::size_t kMaxPayloadBytes = 64 * 1024;
 
-bool valid_gate_id(int id) {
-    return id >= 1 && id <= 3;
+std::optional<std::int64_t> integer_value(const nlohmann::json& value) {
+    if (value.is_number_unsigned()) {
+        const auto number = value.get<std::uint64_t>();
+        if (number > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) {
+            return std::nullopt;
+        }
+        return static_cast<std::int64_t>(number);
+    }
+    if (value.is_number_integer()) {
+        return value.get<std::int64_t>();
+    }
+    return std::nullopt;
 }
 
 GateId to_gate_id(int id) {
@@ -35,14 +48,11 @@ std::optional<GateColor> color_from_json(const nlohmann::json& value) {
     GateColor color;
     int channels[3] = {};
     for (std::size_t index = 0; index < 3; ++index) {
-        if (!value[index].is_number_integer() && !value[index].is_number_unsigned()) {
+        const auto component = integer_value(value[index]);
+        if (!component || *component < 0 || *component > 255) {
             return std::nullopt;
         }
-        const int component = value[index].get<int>();
-        if (component < 0 || component > 255) {
-            return std::nullopt;
-        }
-        channels[index] = component;
+        channels[index] = static_cast<int>(*component);
     }
     color.r = channels[0];
     color.g = channels[1];
@@ -76,52 +86,134 @@ std::optional<GateLab> lab_from_json(const nlohmann::json& value) {
     return lab;
 }
 
-std::string role_from_json(const nlohmann::json& gate) {
-    if (!gate.contains("role") || !gate.at("role").is_string()) {
-        return {};
+std::optional<std::string> role_from_json(const nlohmann::json& gate) {
+    if (!gate.contains("role")) {
+        return std::string{"unset"};
+    }
+    if (!gate.at("role").is_string()) {
+        return std::nullopt;
     }
     const auto role = gate.at("role").get<std::string>();
-    return role == "ours" || role == "opponent" ? role : std::string{};
+    if (role == "ours" || role == "opponent" || role == "unset") {
+        return role;
+    }
+    return std::nullopt;
 }
 
-bool update_store_from_root(const nlohmann::json& root, GateStore& store) {
+bool parse_gate_batch(const nlohmann::json& root, std::vector<GateRecordUpdate>& updates,
+                      std::string* error) {
+    updates.clear();
     const nlohmann::json* gates = nullptr;
     if (root.is_array()) {
         gates = &root;
-    } else if (root.is_object() && root.contains("gates") && root.at("gates").is_array()) {
-        gates = &root.at("gates");
+    } else if (root.is_object()) {
+        if (root.contains("gates")) {
+            if (!root.at("gates").is_array()) {
+                if (error) *error = "gates must be an array";
+                return false;
+            }
+            gates = &root.at("gates");
+        }
+    } else {
+        if (error) *error = "root must be an object or array";
+        return false;
     }
 
-    bool changed = false;
-    if (gates) {
-        for (const auto& item : *gates) {
-            if (!item.is_object() || !item.contains("id") || !item.contains("rgb")) {
-                continue;
+    if (gates != nullptr) {
+        std::array<bool, 3> seen{};
+        for (std::size_t index = 0; index < gates->size(); ++index) {
+            const auto& item = (*gates)[index];
+            if (!item.is_object()) {
+                if (error) *error = "gates[" + std::to_string(index) + "]: not an object";
+                return false;
             }
-            const int id = item.at("id").is_number_integer() ? item.at("id").get<int>() : 0;
+            const auto id_value = item.contains("id") ? integer_value(item.at("id")) : std::nullopt;
+            if (!id_value || *id_value < 1 || *id_value > 3) {
+                if (error) *error = "gates[" + std::to_string(index) + "]: invalid id";
+                return false;
+            }
+            const int id = static_cast<int>(*id_value);
+            const std::string prefix = "G" + std::to_string(id) + ": ";
+            if (seen[static_cast<std::size_t>(id - 1)]) {
+                if (error) *error = prefix + "duplicate id";
+                return false;
+            }
+            if (!item.contains("rgb")) {
+                if (error) *error = prefix + "missing rgb";
+                return false;
+            }
             const auto color = color_from_json(item.at("rgb"));
-            if (!valid_gate_id(id) || !color) {
-                continue;
+            if (!color) {
+                if (error) *error = prefix + "invalid rgb";
+                return false;
             }
-            const auto lab = item.contains("lab") ? lab_from_json(item.at("lab")) : std::nullopt;
-            store.upsert(to_gate_id(id), *color, role_from_json(item), lab);
-            changed = true;
+            std::optional<GateLab> lab;
+            if (item.contains("lab") && !item.at("lab").is_null()) {
+                lab = lab_from_json(item.at("lab"));
+                if (!lab) {
+                    if (error) *error = prefix + "invalid lab";
+                    return false;
+                }
+            }
+            const auto role = role_from_json(item);
+            if (!role) {
+                if (error) *error = prefix + "invalid role";
+                return false;
+            }
+
+            GateRecord record;
+            record.enabled = true;
+            record.rgb = {color->r, color->g, color->b};
+            record.lab = lab;
+            record.role = *role;
+            updates.push_back({to_gate_id(id), std::move(record)});
+            seen[static_cast<std::size_t>(id - 1)] = true;
         }
+        if (updates.empty()) {
+            if (error) *error = "no gates";
+            return false;
+        }
+        return true;
     }
 
-    if (root.is_object() && root.contains("rgb") && !changed) {
-        // Keep legacy top-level `rgb` as gate-1 compatibility input.
+    // Legacy top-level rgb/lab is accepted only when no `gates` key exists.
+    if (root.is_object() && root.contains("rgb")) {
         const auto color = color_from_json(root.at("rgb"));
-        if (color) {
-            const auto lab = root.contains("lab") ? lab_from_json(root.at("lab")) : std::nullopt;
-            store.upsert(to_gate_id(1), *color, {}, lab);
-            changed = true;
+        if (!color) {
+            if (error) *error = "legacy rgb invalid";
+            return false;
         }
+        std::optional<GateLab> lab;
+        if (root.contains("lab") && !root.at("lab").is_null()) {
+            lab = lab_from_json(root.at("lab"));
+            if (!lab) {
+                if (error) *error = "legacy lab invalid";
+                return false;
+            }
+        }
+        GateRecord record;
+        record.enabled = true;
+        record.rgb = {color->r, color->g, color->b};
+        record.lab = lab;
+        updates.push_back({GateId::One, std::move(record)});
+        return true;
     }
-    if (changed) {
-        return store.save_atomic();
-    }
+
+    if (error) *error = "no gates";
     return false;
+}
+
+bool update_store_from_root(const nlohmann::json& root, GateStore& store, std::string* error) {
+    std::vector<GateRecordUpdate> updates;
+    if (!parse_gate_batch(root, updates, error)) {
+        return false;
+    }
+    const auto result = store.commit_records(updates);
+    if (!result.ok) {
+        if (error) *error = result.error;
+        return false;
+    }
+    return true;
 }
 
 bool connect_subscriber(void*& context, void*& socket, const std::string& publisher_host,
@@ -242,9 +334,10 @@ void ColorListener::shutdown() {
 // Разбирает legacy JSON цветов ворот и применяет его к хранилищу.
 // Неизвестные поля игнорируются, ошибка возвращается через error.
 bool ColorListener::update_from_json(const std::string& json_text, GateStore& store, std::string* error) const {
+    if (error) error->clear();
     try {
         const auto root = nlohmann::json::parse(json_text);
-        return update_store_from_root(root, store);
+        return update_store_from_root(root, store, error);
     } catch (const std::exception& ex) {
         if (error) *error = ex.what();
         return false;
@@ -258,14 +351,16 @@ void ColorListener::loop(std::stop_token stop, GateStore& store, std::mutex* sto
             continue;
         }
         std::string error;
+        bool applied = false;
         if (store_mutex) {
             std::lock_guard<std::mutex> lock(*store_mutex);
-            update_from_json(*payload, store, &error);
+            applied = update_from_json(*payload, store, &error);
         } else {
-            update_from_json(*payload, store, &error);
+            applied = update_from_json(*payload, store, &error);
         }
-        if (!error.empty()) {
-            std::cerr << "color message ignored: " << error << std::endl;
+        if (!applied) {
+            std::cerr << "color config not applied: "
+                      << (error.empty() ? "unknown error" : error) << std::endl;
         }
     }
 }

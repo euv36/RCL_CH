@@ -3,6 +3,9 @@
 #include <opencv2/highgui.hpp>
 #include <opencv2/imgproc.hpp>
 
+#include "opencv_ui_layout.hpp"
+#include "ui_status.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -17,6 +20,7 @@
 #include "clipboard_text.hpp"
 #include "contracts.hpp"
 #include "help_ru.hpp"
+#include "gate_sampling.hpp"
 #include "hsv_color.hpp"
 #include "hsv_panel.hpp"
 #include "preview_support.hpp"
@@ -122,16 +126,51 @@ std::string clipboard_utf8() {
 #endif
 }
 
-CvRect input_rect() { return {1000, 55, 170, 34}; }
-CvRect connect_rect() { return {1175, 55, 90, 34}; }
-CvRect status_rect() { return {1000, 100, 265, 100}; }
-CvRect log_rect() { return {1000, 210, 265, 240}; }
+// Qt HighGUI returns logical image rect, not the physical client size; use Win32.
+std::pair<int, int> window_view_size() {
+#if defined(_WIN32)
+    if (HWND hwnd = FindWindowA(nullptr, kMainWindow)) {
+        RECT rect{};
+        if (GetClientRect(hwnd, &rect) && rect.right > rect.left && rect.bottom > rect.top) {
+            return {rect.right - rect.left, rect.bottom - rect.top};
+        }
+    }
+#endif
+    const auto view = cv::getWindowImageRect(kMainWindow);
+    return {view.width > 0 ? view.width : kWindowW,
+            view.height > 0 ? view.height : kWindowH};
+}
+
+CvRect input_rect() { return compute_ui_layout().source; }
+CvRect connect_rect() { return compute_ui_layout().connect; }
+
+// Рисует текст, разбитый по ширине area; лишние строки не выводятся.
+void draw_wrapped(cv::Mat& canvas, const std::string& text, const CvRect& area, double scale,
+                  int line_step, int max_lines, const cv::Scalar& color) {
+    const auto lines = wrap_text_lines(text, area.w, scale, max_lines);
+    for (std::size_t i = 0; i < lines.size(); ++i) {
+        cv::putText(canvas, lines[i],
+                    {area.x, area.y + line_step + static_cast<int>(i) * line_step},
+                    cv::FONT_HERSHEY_SIMPLEX, scale, color, 1, cv::LINE_AA);
+    }
+}
+
+// Однострочная подпись с явным масштабом; обрезка — только страховка от выхода за панель.
+void draw_text_fit(cv::Mat& canvas, std::string text, int x, int y, int max_width, double scale,
+                   const cv::Scalar& color) {
+    int baseline = 0;
+    while (!text.empty() &&
+           cv::getTextSize(text, cv::FONT_HERSHEY_SIMPLEX, scale, 1, &baseline).width > max_width) {
+        text.pop_back();
+    }
+    cv::putText(canvas, text, {x, y}, cv::FONT_HERSHEY_SIMPLEX, scale, color, 1, cv::LINE_AA);
+}
 
 // Верхний ряд кнопок: режимы, пауза и дополнительные окна.
 std::array<CvButton, 11> top_buttons() {
     const std::array<const char*, 11> labels = {
         "BITMAP", "L", "A", "B", "PAUSE", "CAM SET", "RADAR", "BIND", "POS", "HSV", "INFO"};
-    const std::array<int, 11> widths = {82, 36, 36, 36, 48, 85, 62, 62, 40, 56, 52};
+    const std::array<int, 11> widths = {82, 36, 36, 36, 64, 85, 66, 62, 46, 56, 52};
     std::array<CvButton, 11> buttons{};
     int x = 20;
     for (std::size_t i = 0; i < buttons.size(); ++i) {
@@ -146,9 +185,10 @@ std::array<CvButton, 11> top_buttons() {
 std::array<CvSlider, 6> bottom_sliders() {
     std::array<CvSlider, 6> sliders{};
     const std::array<const char*, 6> labels = {"L min", "L max", "A min", "A max", "B min", "B max"};
+    const auto rects = bottom_slider_rects();
     for (int i = 0; i < 6; ++i) {
         sliders[i].label = labels[i];
-        sliders[i].rect = {30 + (i / 2) * 350, 660, 260, 12};
+        sliders[i].rect = rects[i];
         sliders[i].min = (i >= 2) ? -128 : 0;
         sliders[i].max = (i >= 2) ? 127 : 100;
     }
@@ -156,8 +196,8 @@ std::array<CvSlider, 6> bottom_sliders() {
 }
 
 // Кнопки сохранения ворот внизу окна.
-std::array<CvButton, 5> bottom_buttons() {
-    std::array<CvButton, 5> buttons{};
+std::array<CvButton, 6> bottom_buttons() {
+    std::array<CvButton, 6> buttons{};
     buttons[0].rect = {30, 610, 130, 32};
     buttons[0].label = "TARGET G1";
     buttons[1].rect = {170, 610, 100, 32};
@@ -168,12 +208,15 @@ std::array<CvButton, 5> bottom_buttons() {
     buttons[3].label = "SAVE G3";
     buttons[4].rect = {500, 610, 120, 32};
     buttons[4].label = "RESET THR";
+    buttons[5].rect = {630, 610, 120, 32};
+    buttons[5].label = "UNDO";
     return buttons;
 }
 
 // Области двух квадратных превью: исходный кадр и результат трекинга.
 std::array<CvRect, 2> preview_areas() {
-    return {CvRect{20, 60, 468, 520}, CvRect{500, 60, 468, 520}};
+    const auto layout = compute_ui_layout();
+    return {layout.preview_left, layout.preview_right};
 }
 
 // Возвращает индекс кнопки под курсором или -1.
@@ -192,7 +235,7 @@ std::array<CvButton, 5> cam_buttons() {
     std::array<CvButton, 5> buttons{};
     int x = 12;
     for (std::size_t i = 0; i < buttons.size(); ++i) {
-        buttons[i].rect = {x, 420, widths[i], 28};
+        buttons[i].rect = {x, 400, widths[i], 28};
         buttons[i].label = labels[i];
         x += widths[i] + 6;
     }
@@ -231,7 +274,9 @@ bool window_visible(const char* name) {
 // Статический мост HighGUI → экземпляр приложения.
 void on_mouse(int event, int x, int y, int flags, void* userdata) {
     auto* app = static_cast<OpenCVApp*>(userdata);
-    if (app != nullptr) app->handle_mouse(event, x, y, flags);
+    if (app != nullptr && app->map_display_point(x, y)) {
+        app->handle_mouse(event, x, y, flags);
+    }
 }
 
 // Мосты для вспомогательных окон; имя окна передаётся в приложение.
@@ -295,7 +340,15 @@ std::string pc_local_field_label(const FieldRegionDiagnostics& diagnostics) {
            "% / margin " + std::to_string(diagnostics.boundary_margin_px) + "px";
 }
 
-OpenCVApp::OpenCVApp() {
+OpenCVApp::OpenCVApp()
+    : OpenCVApp(std::filesystem::path("saved_gates.json"), GateStore{}) {}
+
+OpenCVApp::OpenCVApp(std::filesystem::path gates_path, GateStore store,
+                     GateNowFn now, GatePublishFn publish)
+    : gate_store_(std::move(store)),
+      gates_path_(std::move(gates_path)),
+      now_(std::move(now)),
+      publish_fn_(std::move(publish)) {
     canvas_ = cv::Mat(kWindowH, kWindowW, CV_8UC3, cv::Scalar(18, 18, 22));
     log_.push("Camera UI: CONNECT to Pi IP or camera index");
 }
@@ -319,21 +372,83 @@ bool OpenCVApp::has_frame() const noexcept { return !source_frame_.empty(); }
 cv::Size OpenCVApp::last_frame_size() const noexcept { return source_frame_.size(); }
 int OpenCVApp::frames_processed() const noexcept { return frames_processed_; }
 
-void OpenCVApp::load_saved_gates() {
-    const std::string path = (std::filesystem::path("saved_gates.json")).string();
-    if (!gate_store_.load(path)) {
-        log_.push("saved_gates.json not found; gates disabled");
-        return;
-    }
-    for (int i = 0; i < 3; ++i) {
-        const GateId id = static_cast<GateId>(i + 1);
-        const auto record = gate_store_.gate(id);
-        state_.gate_enabled[i] = gate_store_.enabled(id);
-        if (record.has_value()) state_.gate_colors[i] = record->rgb;
-    }
-    colors_dirty_ = true;
-    log_.push("saved gates restored");
+PcUiStatus OpenCVApp::pc_ui_status(std::chrono::steady_clock::time_point now) const {
+    if (state_.paused) return make_pc_ui(true, false, 0.0, 0.0, false);
+    const bool recent = pc_ui_has_last_ && pc_ui_now_fps_ > 0.0 &&
+                        std::chrono::duration<double>(now - pc_ui_last_frame_at_).count() <= 1.0;
+    return make_pc_ui(false, recent, pc_ui_now_fps_, pc_ui_avg_fps_, pc_ui_has_avg_);
 }
+
+void OpenCVApp::load_saved_gates() {
+    load_gate_config();
+}
+
+void OpenCVApp::load_gate_config() {
+    state_.gate_enabled.fill(false);
+    state_.gate_ui = GateUiStatus{};
+    state_.gate_ui.target_gate = target_gate_;
+    state_.gate_ui.local = GateLocalState::Idle;
+    state_.gate_ui.pi = GatePiState::NotAttempted;
+    colors_dirty_ = false;
+    reset_pending_slot_ = 0;
+    reset_pending_generation_ = 0;
+    reset_pending_at_ = {};
+    state_.gate_ui.reset_pending_slot = 0;
+    clear_selection("config loaded");
+
+    const GateLoadReport report = gate_store_.load_checked(gates_path_);
+    if (report.status == GateLoadStatus::Missing) {
+        state_.gate_ui.config = GateConfigState::Missing;
+        log_.push("saved_gates.json not found; gates disabled");
+    } else if (report.status == GateLoadStatus::Invalid) {
+        state_.gate_ui.config = GateConfigState::Unreadable;
+        state_.gate_ui.local_detail = report.error;
+        log_.push("saved_gates.json unreadable; writes disabled: " + report.error);
+    } else {
+        state_.gate_ui.config = GateConfigState::Ok;
+        for (int i = 0; i < 3; ++i) {
+            const GateId id = static_cast<GateId>(i + 1);
+            const auto record = gate_store_.gate(id);
+            state_.gate_enabled[i] = record.has_value() && record->enabled;
+            if (record.has_value()) state_.gate_colors[i] = record->rgb;
+        }
+        colors_dirty_ = true;
+        state_.gate_ui.publish_pending = true;
+        log_.push("saved gates restored");
+    }
+    refresh_target_status();
+    refresh_undo_state();
+}
+
+void OpenCVApp::clear_selection(const std::string& reason) {
+    selecting_ = false;
+    selection_target_ = 0;
+    ++selection_generation_;
+    selection_start_ = cv::Point{-1, -1};
+    selection_current_ = cv::Point{-1, -1};
+    state_.gate_ui.selection = GateSelectionState::None;
+    state_.gate_ui.selection_reason = reason;
+    state_.gate_ui.has_sample = false;
+    state_.gate_ui.roi_w = 0;
+    state_.gate_ui.roi_h = 0;
+    state_.gate_ui.total_pixels = 0;
+    state_.gate_ui.valid_pixels = 0;
+    state_.gate_ui.rejected_pixels = 0;
+    state_.gate_ui.median_rgb = {};
+    state_.gate_ui.mean_rgb = {};
+    state_.gate_ui.lab_center = {};
+    state_.gate_ui.lab_range = {};
+}
+
+void OpenCVApp::refresh_target_status() {
+    state_.gate_ui.target_gate = target_gate_;
+    const auto record = gate_store_.gate(static_cast<GateId>(target_gate_));
+    state_.gate_ui.target_enabled = record.has_value() && record->enabled;
+    state_.gate_ui.target_has_lab = record.has_value() && record->lab.has_value();
+    state_.gate_ui.publish_pending = colors_dirty_;
+    state_.gate_ui.text = format_gate_status(state_.gate_ui);
+}
+
 
 void OpenCVApp::refresh_tracking() {
     if (portrait_frame_.empty()) return;
@@ -414,6 +529,12 @@ void OpenCVApp::apply_status(const ParsedStatus& status) {
 
 void OpenCVApp::process_frame(const cv::Mat& rgb) {
     if (rgb.empty()) return;
+    if (last_input_size_ != rgb.size()) {
+        if (selecting_ || selection_target_ != 0) {
+            clear_selection("input size changed");
+        }
+        last_input_size_ = rgb.size();
+    }
     source_frame_ = rgb.clone();
 
     cv::Mat rotated;
@@ -424,6 +545,35 @@ void OpenCVApp::process_frame(const cv::Mat& rgb) {
     cv::resize(rotated, portrait_frame_, target, 0, 0, interpolation);
 
     ++frames_processed_;
+    if (!state_.paused) {
+        const auto now = now_ ? now_() : clock::now();
+        if (pc_ui_has_last_) {
+            const double dt = std::chrono::duration<double>(now - pc_ui_last_frame_at_).count();
+            pc_ui_now_fps_ = (dt > 0.0 && dt <= 1.0) ? 1.0 / dt : 0.0;
+        }
+        if (!pc_ui_window_started_) {
+            pc_ui_window_started_ = true;
+            pc_ui_window_start_ = now;
+            pc_ui_window_frames_ = 1;
+        } else {
+            const double window = std::chrono::duration<double>(now - pc_ui_window_start_).count();
+            if (window > 1.0) {
+                pc_ui_window_start_ = now;
+                pc_ui_window_frames_ = 1;
+                pc_ui_has_avg_ = false;
+            } else {
+                ++pc_ui_window_frames_;
+                if (window >= 0.5) {
+                    pc_ui_avg_fps_ = pc_ui_window_frames_ / window;
+                    pc_ui_has_avg_ = true;
+                    pc_ui_window_start_ = now;
+                    pc_ui_window_frames_ = 0;
+                }
+            }
+        }
+        pc_ui_last_frame_at_ = now;
+        pc_ui_has_last_ = true;
+    }
     refresh_tracking();
 }
 
@@ -437,6 +587,13 @@ void OpenCVApp::connect_source() {
         log_.push("CONNECT failed: " + request.error);
         return;
     }
+    ++source_generation_;
+    clear_selection("source changed");
+    source_frame_.release();
+    portrait_frame_.release();
+    processed_frame_.release();
+    last_input_size_ = {};
+    state_.gate_ui.pi = GatePiState::NotAttempted;
     apply_connect(state_, request);
     video_client_.disconnect();
     capture_.release();
@@ -472,7 +629,13 @@ void OpenCVApp::connect_source() {
 }
 
 void OpenCVApp::save_gate(int slot) {
-    if (slot < 1 || slot > 3 || portrait_frame_.empty()) return;
+    if (slot < 1 || slot > 3) return;
+    // G3 (ball) keeps its legacy behavior in M3; only G1/G2 use the safe path.
+    if (slot <= 2) {
+        save_gate_safe(slot);
+        return;
+    }
+    if (portrait_frame_.empty()) return;
     const std::size_t index = static_cast<std::size_t>(slot - 1);
 
     cv::Vec3b mean_color{0, 0, 0};
@@ -528,16 +691,123 @@ void OpenCVApp::save_gate(int slot) {
     colors_dirty_ = true;
 }
 
-void OpenCVApp::publish_colors(bool force) {
-    if (!publisher_.bound()) return;
-    const auto now = clock::now();
+void OpenCVApp::save_gate_safe(int slot) {
+    const std::size_t index = static_cast<std::size_t>(slot - 1);
+    auto refuse = [&](const std::string& reason) {
+        state_.gate_ui.selection = GateSelectionState::Invalid;
+        state_.gate_ui.selection_reason = reason;
+        state_.gate_ui.has_sample = false;
+        state_.gate_ui.local = GateLocalState::Idle;
+        state_.gate_ui.local_detail.clear();
+        state_.gate_ui.last_operation.clear();
+        state_.gate_ui.pi = GatePiState::NotAttempted;
+        state_.gate_ui.text = format_gate_status(state_.gate_ui);
+        log_.push("SAVE G" + std::to_string(slot) + " REFUSED: " + reason);
+    };
+
+    if (target_gate_ != slot) {
+        refuse("target is G" + std::to_string(target_gate_));
+        return;
+    }
+    if (!gate_store_.writable()) {
+        refuse("config read-only");
+        return;
+    }
+    if (portrait_frame_.empty()) {
+        refuse("no frame");
+        return;
+    }
+    if (selection_target_ != slot || selection_start_.x < 0) {
+        refuse("no selection");
+        return;
+    }
+    if (selection_source_generation_ != source_generation_) {
+        refuse("source changed");
+        return;
+    }
+
+    const auto fitted = fit_rect(468, 520, portrait_frame_.cols, portrait_frame_.rows);
+    const SelectionResult mapped = map_preview_selection(
+        fitted, selection_start_, selection_current_, portrait_frame_.cols, portrait_frame_.rows);
+    if (!mapped.ok) {
+        refuse(mapped.reason);
+        return;
+    }
+
+    const GateSample sample = sample_gate_roi(portrait_frame_, mapped.rect);
+    state_.gate_ui.has_sample = true;
+    state_.gate_ui.roi_w = sample.roi.width;
+    state_.gate_ui.roi_h = sample.roi.height;
+    state_.gate_ui.total_pixels = sample.total_pixels;
+    state_.gate_ui.valid_pixels = sample.valid_pixels;
+    state_.gate_ui.rejected_pixels = sample.rejected_pixels;
+    state_.gate_ui.median_rgb = sample.median_rgb;
+    state_.gate_ui.mean_rgb = sample.mean_rgb;
+    state_.gate_ui.lab_center = sample.lab_center;
+    state_.gate_ui.lab_range = sample.lab_range;
+    if (!sample.valid) {
+        refuse(sample.reason);
+        return;
+    }
+    state_.gate_ui.selection = GateSelectionState::Valid;
+    state_.gate_ui.selection_reason.clear();
+
+    GateRecord record;
+    record.enabled = true;
+    record.rgb = sample.mean_rgb;
+    record.lab = sample.lab_range;
+    const auto existing = gate_store_.gate(static_cast<GateId>(slot));
+    record.role = existing ? existing->role : "unset";
+    if (!existing) {
+        const auto raw = gate_store_.raw_slot(static_cast<GateId>(slot));
+        if (raw && raw->contains("role") && (*raw)["role"].is_string()) {
+            const auto role = (*raw)["role"].get<std::string>();
+            if (role == "ours" || role == "opponent") record.role = role;
+        }
+    }
+    const GateCommitResult result = gate_store_.commit_record(static_cast<GateId>(slot), record);
+    if (!result.ok) {
+        state_.gate_ui.local = GateLocalState::Failed;
+        state_.gate_ui.local_detail = result.error;
+        state_.gate_ui.text = format_gate_status(state_.gate_ui);
+        log_.push("SAVE G" + std::to_string(slot) + " FAILED: " + result.error);
+        return;
+    }
+
+    state_.gate_colors[index] = {sample.mean_rgb[0], sample.mean_rgb[1], sample.mean_rgb[2]};
+    state_.gate_enabled[index] = true;
+    colors_dirty_ = true;
+    ++config_generation_;
+    reset_pending_slot_ = 0;
+    reset_pending_generation_ = 0;
+    reset_pending_at_ = {};
+    state_.gate_ui.reset_pending_slot = 0;
+    state_.gate_ui.local = GateLocalState::Saved;
+    state_.gate_ui.local_detail = result.backup_created ? "BACKUP SAVED" : "";
+    clear_selection("saved");
+    refresh_target_status();
+    refresh_undo_state();
+    log_.push("G" + std::to_string(slot) + " LOCAL SAVED");
+    (void)publish_colors();
+}
+
+GatePiState OpenCVApp::publish_colors(bool force) {
+    const auto now = now_ ? now_() : clock::now();
+    const bool has_publisher = static_cast<bool>(publish_fn_) || publisher_.bound();
+    if (!has_publisher) {
+        state_.gate_ui.pi = GatePiState::NotConnected;
+        state_.gate_ui.publish_pending = colors_dirty_;
+        state_.gate_ui.text = format_gate_status(state_.gate_ui);
+        return state_.gate_ui.pi;
+    }
+
     // A PUB message can be lost during ZeroMQ slow-joiner startup. Resend the
     // current gate configuration for 10 seconds after the first Pi frame, not
     // after app launch (the service may be started later than the UI).
     const bool sync_window = state_.source_kind == AppState::SourceKind::Pi &&
                              pi_video_seen_ && pi_sync_until_ != clock::time_point{} && now < pi_sync_until_;
     const bool periodic = sync_window && now - last_color_send_ >= std::chrono::seconds(2);
-    if (!force && !colors_dirty_ && !periodic) return;
+    if (!force && !colors_dirty_ && !periodic) return state_.gate_ui.pi;
 
     std::vector<GateColorOut> out;
     const auto roles = gate_store_.roles();
@@ -546,9 +816,20 @@ void OpenCVApp::publish_colors(bool force) {
         const auto record = gate_store_.gate(static_cast<GateId>(i + 1));
         out.push_back({i + 1, state_.gate_colors[i], roles[i], record ? record->lab : std::nullopt});
     }
-    publisher_.publish_gates(out);
+    const bool sent = publish_fn_ ? publish_fn_(out) : publisher_.publish_gates(out);
     last_color_send_ = now;
-    colors_dirty_ = false;
+    if (sent) {
+        state_.gate_ui.pi = GatePiState::Sent;
+        state_.gate_ui.pi_confirmation_available = false;
+        state_.gate_ui.publish_pending = false;
+        colors_dirty_ = false;
+    } else {
+        state_.gate_ui.pi = GatePiState::Failed;
+        state_.gate_ui.publish_pending = true;
+        colors_dirty_ = true;
+    }
+    state_.gate_ui.text = format_gate_status(state_.gate_ui);
+    return state_.gate_ui.pi;
 }
 
 void OpenCVApp::render_main() {
@@ -618,39 +899,98 @@ void OpenCVApp::render_main() {
     connect.label = "CONNECT";
     connect.draw(canvas_, false);
 
-    cv::putText(canvas_, state_.pi_status_summary, {1000, 92}, cv::FONT_HERSHEY_SIMPLEX,
-                0.45, cv::Scalar(160, 220, 160), 1);
-    if (!state_.connect_error.empty()) {
-        cv::putText(canvas_, state_.connect_error, {1000, 110}, cv::FONT_HERSHEY_SIMPLEX,
-                    0.4, cv::Scalar(80, 80, 230), 1);
+    const auto layout = compute_ui_layout();
+    const auto now = now_ ? now_() : clock::now();
+    double age_seconds = 0.0;
+    if (has_status_) {
+        age_seconds = std::max(0.0, std::chrono::duration<double>(now - status_received_at_).count());
     }
-    cv::rectangle(canvas_, {status_rect().x, status_rect().y},
-                  {status_rect().x + status_rect().w, status_rect().y + status_rect().h},
+    const auto pi_ui = make_pi_ui(status_, has_status_, age_seconds);
+    const auto pc_ui = pc_ui_status(now);
+
+    cv::rectangle(canvas_, {layout.pc_ui.x, layout.pc_ui.y},
+                  {layout.pc_ui.x + layout.pc_ui.w, layout.pc_ui.y + layout.pc_ui.h},
                   cv::Scalar(80, 80, 80), 1);
-    log_.draw(canvas_, log_rect());
+    draw_text_fit(canvas_, "PC UI", layout.pc_ui.x + 5, layout.pc_ui.y + 16, layout.pc_ui.w - 10,
+               0.45, cv::Scalar(120, 220, 255));
+    draw_text_fit(canvas_, pc_ui.now, layout.pc_ui.x + 5, layout.pc_ui.y + 34,
+               layout.pc_ui.w - 10, 0.4, cv::Scalar(120, 220, 255));
+    draw_text_fit(canvas_, pc_ui.avg, layout.pc_ui.x + 5, layout.pc_ui.y + 50,
+               layout.pc_ui.w - 10, 0.4, cv::Scalar(120, 220, 255));
+
+    cv::rectangle(canvas_, {layout.pi.x, layout.pi.y},
+                  {layout.pi.x + layout.pi.w, layout.pi.y + layout.pi.h},
+                  cv::Scalar(80, 80, 80), 1);
+    cv::Scalar pi_color(160, 220, 160);
+    if (pi_ui.header.find("STALE") != std::string::npos ||
+        pi_ui.header.find("INVALID") != std::string::npos) {
+        pi_color = cv::Scalar(80, 180, 230);
+    } else if (pi_ui.header.find("UNAVAILABLE") != std::string::npos) {
+        pi_color = cv::Scalar(150, 150, 150);
+    }
+    draw_text_fit(canvas_, pi_ui.header, layout.pi.x + 5, layout.pi.y + 18, layout.pi.w - 10,
+               0.45, pi_color);
+    for (std::size_t i = 0; i < pi_ui.metrics.size(); ++i) {
+        const int column = i < 8 ? 0 : 1;
+        const int row = static_cast<int>(i % 8);
+        const int x = layout.pi.x + 5 + column * 120;
+        const int y = 150 + row * 14;
+        draw_text_fit(canvas_, pi_ui.metrics[i], x, y, 130, 0.36, cv::Scalar(220, 220, 220));
+    }
+    draw_text_fit(canvas_, pi_ui.field, layout.pi.x + 5, 262, layout.pi.w - 10, 0.38,
+               cv::Scalar(200, 220, 200));
+    draw_text_fit(canvas_, pi_ui.fragments, layout.pi.x + 5, 276, layout.pi.w - 10, 0.38,
+               cv::Scalar(200, 220, 200));
+    draw_text_fit(canvas_, pi_ui.timing, layout.pi.x + 5, 290, layout.pi.w - 10, 0.38,
+               cv::Scalar(200, 220, 200));
+    draw_text_fit(canvas_, pi_ui.stages, layout.pi.x + 5, 304, layout.pi.w - 10, 0.34,
+               cv::Scalar(190, 190, 190));
+
+    cv::rectangle(canvas_, {layout.gate.x, layout.gate.y},
+                  {layout.gate.x + layout.gate.w, layout.gate.y + layout.gate.h},
+                  cv::Scalar(80, 80, 80), 1);
+    draw_wrapped(canvas_, state_.gate_ui.text,
+                 {layout.gate.x + 5, layout.gate.y, layout.gate.w - 10, layout.gate.h},
+                 0.4, 14, 5, cv::Scalar(220, 220, 220));
+    log_.draw(canvas_, layout.log);
+    if (!state_.connect_error.empty()) {
+        draw_wrapped(canvas_, state_.connect_error, layout.error, 0.4, 14, 3,
+                     cv::Scalar(80, 80, 230));
+    }
 
     auto bottom = bottom_buttons();
     if (!bottom.empty()) bottom[0].label = "TARGET G" + std::to_string(target_gate_);
-    if (bottom.size() >= 5) bottom[4].label = reset_pending_ ? "CONFIRM?" : "RESET THR";
+    if (bottom.size() >= 5) bottom[4].label = reset_pending_slot_ > 0 ? "CONFIRM?" : "RESET THR";
     for (std::size_t i = 0; i < bottom.size(); ++i) {
-        bottom[i].draw(canvas_, reset_pending_ && i == 4);
+        bottom[i].draw(canvas_, reset_pending_slot_ > 0 && i == 4);
     }
 
     auto sliders = bottom_sliders();
     const auto gate_record = gate_store_.gate(static_cast<GateId>(target_gate_));
-    GateLab gate_lab = gate_record && gate_record->lab ? *gate_record->lab
-        : GateLab{50, 90, -20, 20, -20, 20};
-    for (std::size_t i = 0; i < sliders.size(); ++i) {
-        sliders[i].value = gate_lab[i];
+    if (gate_record && gate_record->lab) {
+        cv::putText(canvas_, "LAB (saved)", {770, 632}, cv::FONT_HERSHEY_SIMPLEX,
+                    0.4, cv::Scalar(160, 220, 160), 1);
+        for (std::size_t i = 0; i < sliders.size(); ++i) {
+            sliders[i].value = (*gate_record->lab)[i];
+        }
+        for (const auto& slider : sliders) slider.draw(canvas_);
+    } else {
+        cv::putText(canvas_, "LAB (not calibrated)", {770, 632}, cv::FONT_HERSHEY_SIMPLEX,
+                    0.4, cv::Scalar(140, 180, 240), 1);
     }
-    for (const auto& slider : sliders) slider.draw(canvas_);
 
-    char fps_text[64];
-    std::snprintf(fps_text, sizeof(fps_text), "FPS %.1f", state_.fps_ui);
-    cv::putText(canvas_, fps_text, {kWindowW - 110, 30}, cv::FONT_HERSHEY_SIMPLEX,
-                0.6, cv::Scalar(120, 220, 255), 1, cv::LINE_AA);
-
-    cv::imshow(kMainWindow, canvas_);
+    const auto [view_w, view_h] = window_view_size();
+    display_transform_ = compute_display_transform(view_w, view_h);
+    display_.create(view_h, view_w, canvas_.type());
+    display_.setTo(cv::Scalar(0, 0, 0));
+    cv::Mat scaled;
+    cv::resize(canvas_, scaled,
+               {std::lround(kWindowW * display_transform_.scale),
+                std::lround(kWindowH * display_transform_.scale)},
+               0, 0, cv::INTER_LINEAR);
+    scaled.copyTo(display_(cv::Rect(display_transform_.offset_x, display_transform_.offset_y,
+                                    scaled.cols, scaled.rows)));
+    cv::imshow(kMainWindow, display_);
 }
 
 cv::Mat OpenCVApp::build_radar_frame() const {
@@ -752,19 +1092,18 @@ void OpenCVApp::render_cam_settings() {
     int bx = 12;
     for (const auto& button : buttons) {
         CvButton b = button;
-        b.rect = {bx, base_h - 60, button.rect.w, button.rect.h};
+        b.rect = {bx, base_h - 80, button.rect.w, button.rect.h};
         b.draw(cam_canvas_, false);
         bx += button.rect.w + 6;
     }
-    cv::putText(cam_canvas_, cam_apply_status_text(state_.cam_apply_status), {12, base_h - 18},
+    cv::putText(cam_canvas_, cam_apply_status_text(state_.cam_apply_status), {12, base_h - 30},
                 cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(160, 220, 160), 1);
 
-    cv::Rect rect = cv::getWindowImageRect(kCamWindow);
-    cam_view_w_ = (rect.width > 10) ? rect.width : base_w;
-    cam_view_h_ = (rect.height > 10) ? rect.height : base_h;
-    cv::Mat scaled;
-    cv::resize(cam_canvas_, scaled, {cam_view_w_, cam_view_h_}, 0, 0, cv::INTER_LINEAR);
-    cv::imshow(kCamWindow, scaled);
+    // Qt HighGUI reports a wrong image-rect height here; resizing to it squashed the panel.
+    // Keep the design-size canvas and let HighGUI scale it for display.
+    cam_view_w_ = base_w;
+    cam_view_h_ = base_h;
+    cv::imshow(kCamWindow, cam_canvas_);
 }
 
 cv::Mat OpenCVApp::build_help_frame() const {
@@ -818,10 +1157,11 @@ void OpenCVApp::handle_key(int key) {
         case 'h': case 'H': state_.show_hsv = !state_.show_hsv; break;
         case 'i': case 'I': state_.show_help = !state_.show_help; break;
         case 'c': case 'C': state_.show_cam_settings = !state_.show_cam_settings; break;
-        case 'p': case 'P': state_.paused = !state_.paused; break;
-        case 'r': case 'R': calibrate_lab(0); break;
-        case '+': case '=': calibrate_lab(2); break;
-        case '-': case '_': calibrate_lab(-2); break;
+        case 'p': case 'P': toggle_pause(); break;
+        case 'r': case 'R': adjust_lab(0); break;
+        case '+': case '=': adjust_lab(2); break;
+        case '-': case '_': adjust_lab(-2); break;
+        case 'u': case 'U': undo_gate(); break;
         case '1': state_.view_mode = AppState::ViewMode::Bitmap; break;
         case '2': state_.view_mode = AppState::ViewMode::LabL; break;
         case '3': state_.view_mode = AppState::ViewMode::LabA; break;
@@ -830,15 +1170,19 @@ void OpenCVApp::handle_key(int key) {
     }
 }
 
+bool OpenCVApp::map_display_point(int& x, int& y) const {
+    return display_to_canvas(display_transform_, x, y);
+}
+
 void OpenCVApp::handle_mouse(int event, int x, int y, int flags) {
     (void)flags;
     if (event != cv::EVENT_LBUTTONDOWN && event != cv::EVENT_LBUTTONUP) return;
 
-    if (input_rect().contains(x, y)) {
+    if (event == cv::EVENT_LBUTTONDOWN && input_rect().contains(x, y)) {
         state_.input_active = true;
         return;
     }
-    if (connect_rect().contains(x, y)) {
+    if (event == cv::EVENT_LBUTTONDOWN && connect_rect().contains(x, y)) {
         state_.input_active = false;
         need_connect_ = true;
         return;
@@ -852,7 +1196,7 @@ void OpenCVApp::handle_mouse(int event, int x, int y, int flags) {
             case 1: state_.view_mode = AppState::ViewMode::LabL; break;
             case 2: state_.view_mode = AppState::ViewMode::LabA; break;
             case 3: state_.view_mode = AppState::ViewMode::LabB; break;
-            case 4: state_.paused = !state_.paused; break;
+            case 4: toggle_pause(); break;
             case 5: state_.show_cam_settings = !state_.show_cam_settings; break;
             case 6: state_.show_radar = !state_.show_radar; break;
             case 7: bind_field(); break;
@@ -868,19 +1212,7 @@ void OpenCVApp::handle_mouse(int event, int x, int y, int flags) {
     for (int i = 0; i < static_cast<int>(sliders.size()); ++i) {
         if (!sliders[i].rect.contains(x, y) || event != cv::EVENT_LBUTTONDOWN) continue;
         const int value = sliders[i].value_from_x(x);
-        const int slot = target_gate_;
-        const auto record = gate_store_.gate(static_cast<GateId>(slot));
-        GateLab lab = record && record->lab ? *record->lab : GateLab{50, 90, -20, 20, -20, 20};
-        lab[i] = value;
-        const auto roles = gate_store_.roles();
-        gate_store_.upsert(static_cast<GateId>(slot),
-                           {state_.gate_colors[slot - 1][0], state_.gate_colors[slot - 1][1],
-                            state_.gate_colors[slot - 1][2]},
-                           roles[slot - 1], lab);
-        gate_store_.save_atomic();
-        colors_dirty_ = true;
-        state_.gate_save_status = "G" + std::to_string(slot) + " thr " + std::to_string(i) + "=" + std::to_string(value);
-        log_.push(state_.gate_save_status);
+        (void)apply_lab_component(i, value);
         return;
     }
 
@@ -889,28 +1221,18 @@ void OpenCVApp::handle_mouse(int event, int x, int y, int flags) {
         if (!bottom[i].rect.contains(x, y) || event != cv::EVENT_LBUTTONDOWN) continue;
         if (i == 0) {
             target_gate_ = target_gate_ % 3 + 1;
+            cancel_reset("target changed");
+            clear_selection("target changed");
+            refresh_target_status();
+            refresh_undo_state();
         } else if (i == 4) {
-            const auto now = clock::now();
-            if (reset_pending_ &&
-                std::chrono::duration<double>(now - reset_pending_time_).count() < 3.0) {
-                const int slot = target_gate_;
-                GateLab lab{50, 90, -20, 20, -20, 20};
-                const auto roles = gate_store_.roles();
-                gate_store_.upsert(static_cast<GateId>(slot),
-                                   {state_.gate_colors[slot - 1][0],
-                                    state_.gate_colors[slot - 1][1],
-                                    state_.gate_colors[slot - 1][2]},
-                                   roles[slot - 1], lab);
-                gate_store_.save_atomic();
-                colors_dirty_ = true;
-                state_.gate_save_status = "G" + std::to_string(slot) + " thresholds reset";
-                log_.push(state_.gate_save_status);
-                reset_pending_ = false;
+            if (reset_pending_slot_ == target_gate_) {
+                confirm_reset();
             } else {
-                reset_pending_ = true;
-                reset_pending_time_ = now;
-                log_.push("Press RESET again within 3s to confirm");
+                request_reset();
             }
+        } else if (i == 5) {
+            (void)undo_gate();
         } else {
             save_gate(i);
         }
@@ -921,11 +1243,17 @@ void OpenCVApp::handle_mouse(int event, int x, int y, int flags) {
     if (areas[0].contains(x, y)) {
         const cv::Point local(x - areas[0].x, y - areas[0].y);
         if (event == cv::EVENT_LBUTTONDOWN) {
-            selecting_ = true;
-            selection_start_ = local;
+            if (target_gate_ <= 2) {
+                selecting_ = true;
+                selection_target_ = target_gate_;
+                selection_source_generation_ = source_generation_;
+                ++selection_generation_;
+                selection_start_ = local;
+                selection_current_ = local;
+            }
+        } else if (selecting_ && selection_target_ > 0) {
             selection_current_ = local;
-        } else {
-            selection_current_ = local;
+            refresh_selection_sample();
         }
         return;
     }
@@ -933,7 +1261,7 @@ void OpenCVApp::handle_mouse(int event, int x, int y, int flags) {
 
 void OpenCVApp::send_cam_settings() {
     if (!publisher_.bound()) return;
-    publisher_.publish_cam_settings(state_.cam_controls);
+    (void)publisher_.publish_cam_settings(state_.cam_controls);
     state_.cam_apply_status = CamApplyStatus::Sending;
     last_cam_send_ = clock::now();
     log_.push("CAM SET sent to Pi");
@@ -993,19 +1321,6 @@ void OpenCVApp::bind_field() {
     log_.push("BIND FIELD: " + state_.bind_field_status);
 }
 
-void OpenCVApp::set_gate_role(int slot, const std::string& role) {
-    if (slot < 1 || slot > 3) return;
-    const std::size_t index = static_cast<std::size_t>(slot - 1);
-    const auto record = gate_store_.gate(static_cast<GateId>(slot));
-    gate_store_.upsert(static_cast<GateId>(slot),
-                       {state_.gate_colors[index][0], state_.gate_colors[index][1],
-                        state_.gate_colors[index][2]},
-                       role, record && record->lab ? record->lab : std::nullopt);
-    gate_store_.save_atomic();
-    colors_dirty_ = true;
-    state_.gate_save_status = "G" + std::to_string(slot) + " role " + role;
-    log_.push(state_.gate_save_status);
-}
 
 void OpenCVApp::handle_aux_mouse(const std::string& window, int event, int x, int y) {
     if (event != cv::EVENT_LBUTTONDOWN) return;
@@ -1057,7 +1372,7 @@ void OpenCVApp::handle_aux_mouse(const std::string& window, int event, int x, in
 
 int OpenCVApp::run() {
     load_saved_gates();
-    cv::namedWindow(kMainWindow, cv::WINDOW_NORMAL);
+    cv::namedWindow(kMainWindow, cv::WINDOW_NORMAL | cv::WINDOW_KEEPRATIO);
     cv::resizeWindow(kMainWindow, kWindowW, kWindowH);
     cv::setMouseCallback(kMainWindow, on_mouse, this);
     if (publisher_.bind()) {
@@ -1117,11 +1432,7 @@ int OpenCVApp::run() {
             status_ = parse_status_payload(status_json_, status_received_at_, clock::now());
             apply_status(status_);
         }
-        if (reset_pending_ &&
-            std::chrono::duration<double>(clock::now() - reset_pending_time_).count() > 3.0) {
-            reset_pending_ = false;
-            log_.push("RESET cancelled");
-        }
+        tick();
         if (!frame.empty() && !state_.paused) {
             process_frame(frame);
             ++fps_frame_count_;
@@ -1221,6 +1532,289 @@ int OpenCVApp::run() {
     publisher_.close();
     cv::destroyAllWindows();
     return 0;
+}
+
+bool OpenCVApp::commit_gate_record(int slot, const GateRecord& record, const std::string& detail) {
+    const auto result = gate_store_.commit_record(static_cast<GateId>(slot), record);
+    if (!result.ok) {
+        state_.gate_ui.local = GateLocalState::Failed;
+        state_.gate_ui.local_detail = result.error;
+        state_.gate_ui.last_operation.clear();
+        state_.gate_ui.text = format_gate_status(state_.gate_ui);
+        log_.push("G" + std::to_string(slot) + " LOCAL SAVE FAILED: " + result.error);
+        return false;
+    }
+
+    ++config_generation_;
+    reset_pending_slot_ = 0;
+    reset_pending_generation_ = 0;
+    reset_pending_at_ = {};
+    state_.gate_ui.reset_pending_slot = 0;
+    state_.gate_ui.local = GateLocalState::Saved;
+    state_.gate_ui.local_detail = detail;
+    if (result.backup_created) state_.gate_ui.local_detail += " BACKUP SAVED";
+    state_.gate_ui.last_operation.clear();
+    colors_dirty_ = true;
+    refresh_target_status();
+    refresh_undo_state();
+    log_.push("G" + std::to_string(slot) + " " + state_.gate_ui.local_detail);
+    (void)publish_colors();
+    return true;
+}
+
+bool OpenCVApp::apply_lab_component(int index, int value) {
+    if (target_gate_ < 1 || target_gate_ > 2 || index < 0 || index > 5) return false;
+    const auto record = gate_store_.gate(static_cast<GateId>(target_gate_));
+    if (!record || !record->lab) {
+        refuse_gate_operation("G" + std::to_string(target_gate_) +
+                              " LAB refused: no calibrated thresholds");
+        return false;
+    }
+
+    GateLab lab = *record->lab;
+    const int low = index < 2 ? 0 : -128;
+    const int high = index < 2 ? 100 : 127;
+    lab[static_cast<std::size_t>(index)] = std::clamp(value, low, high);
+    GateRecord updated = *record;
+    updated.lab = lab;
+    updated.ts.clear();
+    return commit_gate_record(target_gate_, updated, "LAB SAVED");
+}
+
+bool OpenCVApp::adjust_lab(int delta) {
+    if (target_gate_ < 1 || target_gate_ > 2) return false;
+    const auto record = gate_store_.gate(static_cast<GateId>(target_gate_));
+    if (!record || !record->lab) {
+        refuse_gate_operation("G" + std::to_string(target_gate_) +
+                              " LAB refused: no calibrated thresholds");
+        return false;
+    }
+
+    GateLab lab = *record->lab;
+    if (delta == 0) {
+        const RgbLab center = rgb_to_lab_u8(
+            static_cast<uint8_t>(std::clamp(record->rgb[0], 0, 255)),
+            static_cast<uint8_t>(std::clamp(record->rgb[1], 0, 255)),
+            static_cast<uint8_t>(std::clamp(record->rgb[2], 0, 255)));
+        lab = {
+            std::clamp(static_cast<int>(std::lround(center.L)) - 10, 0, 100),
+            std::clamp(static_cast<int>(std::lround(center.L)) + 10, 0, 100),
+            std::clamp(static_cast<int>(std::lround(center.A)) - 15, -128, 127),
+            std::clamp(static_cast<int>(std::lround(center.A)) + 15, -128, 127),
+            std::clamp(static_cast<int>(std::lround(center.B)) - 15, -128, 127),
+            std::clamp(static_cast<int>(std::lround(center.B)) + 15, -128, 127),
+        };
+    } else {
+        for (std::size_t i = 0; i < lab.size(); ++i) {
+            const int low = i < 2 ? 0 : -128;
+            const int high = i < 2 ? 100 : 127;
+            lab[i] = std::clamp(lab[i] + delta, low, high);
+        }
+    }
+
+    GateRecord updated = *record;
+    updated.lab = lab;
+    updated.ts.clear();
+    return commit_gate_record(target_gate_, updated, "LAB SAVED");
+}
+
+void OpenCVApp::request_reset() {
+    if (target_gate_ < 1 || target_gate_ > 2) return;
+    const auto record = gate_store_.gate(static_cast<GateId>(target_gate_));
+    if (!record || !record->lab) {
+        refuse_gate_operation("RESET G" + std::to_string(target_gate_) +
+                              " refused: no calibrated thresholds");
+        return;
+    }
+
+    reset_pending_slot_ = target_gate_;
+    reset_pending_generation_ = config_generation_;
+    reset_pending_at_ = now_ ? now_() : clock::now();
+    state_.gate_ui.reset_pending_slot = reset_pending_slot_;
+    state_.gate_ui.last_operation.clear();
+    state_.gate_ui.text = format_gate_status(state_.gate_ui);
+    log_.push("RESET G" + std::to_string(reset_pending_slot_) + " pending confirmation");
+}
+
+void OpenCVApp::confirm_reset() {
+    if (reset_pending_slot_ == 0) return;
+    if (reset_pending_slot_ != target_gate_ ||
+        reset_pending_generation_ != static_cast<std::uint64_t>(config_generation_)) {
+        cancel_reset("target or config changed");
+        return;
+    }
+    const auto now = now_ ? now_() : clock::now();
+    if (std::chrono::duration<double>(now - reset_pending_at_).count() >= 3.0) {
+        cancel_reset("timeout");
+        return;
+    }
+
+    const auto record = gate_store_.gate(static_cast<GateId>(target_gate_));
+    if (!record || !record->lab) {
+        cancel_reset("no calibrated thresholds");
+        return;
+    }
+
+    GateRecord updated = *record;
+    updated.lab = GateLab{50, 90, -20, 20, -20, 20};
+    updated.ts.clear();
+    reset_pending_slot_ = 0;
+    state_.gate_ui.reset_pending_slot = 0;
+    if (!commit_gate_record(target_gate_, updated, "THRESHOLDS RESET")) {
+        state_.gate_ui.local_detail = "RESET FAILED; PREVIOUS CONFIG KEPT";
+        state_.gate_ui.text = format_gate_status(state_.gate_ui);
+    }
+}
+
+void OpenCVApp::refuse_gate_operation(const std::string& reason) {
+    state_.gate_ui.local = GateLocalState::Idle;
+    state_.gate_ui.local_detail.clear();
+    state_.gate_ui.last_operation = reason;
+    state_.gate_ui.pi = GatePiState::NotAttempted;
+    state_.gate_ui.text = format_gate_status(state_.gate_ui);
+    log_.push(reason);
+}
+
+void OpenCVApp::cancel_reset(const std::string& reason) {
+    if (reset_pending_slot_ == 0) return;
+    const int slot = reset_pending_slot_;
+    reset_pending_slot_ = 0;
+    state_.gate_ui.reset_pending_slot = 0;
+    state_.gate_ui.last_operation =
+        "RESET G" + std::to_string(slot) + " cancelled: " + reason;
+    state_.gate_ui.text = format_gate_status(state_.gate_ui);
+    log_.push(state_.gate_ui.last_operation);
+}
+
+void OpenCVApp::tick() {
+    if (reset_pending_slot_ == 0) return;
+    const auto now = now_ ? now_() : clock::now();
+    if (std::chrono::duration<double>(now - reset_pending_at_).count() >= 3.0) {
+        cancel_reset("timeout");
+    }
+}
+
+void OpenCVApp::refresh_undo_state() {
+    undo_state_ = GateUndoState::None;
+    undo_slot_ = 0;
+    if (target_gate_ >= 1 && target_gate_ <= 2 && gate_store_.writable()) {
+        GateStore backup;
+        const auto report = backup.load_checked(gate_store_.backup_path());
+        if (report.status == GateLoadStatus::Invalid) {
+            undo_state_ = GateUndoState::BackupInvalid;
+        } else if (report.status == GateLoadStatus::Ok) {
+            const auto differing = gate_store_.differing_slots(backup);
+            if (differing.size() == 1 && differing[0] == target_gate_) {
+                undo_state_ = GateUndoState::Available;
+                undo_slot_ = target_gate_;
+            } else if (differing.size() > 1) {
+                undo_state_ = GateUndoState::Ambiguous;
+            }
+        }
+    }
+    state_.gate_ui.undo = undo_state_;
+    state_.gate_ui.undo_slot = undo_slot_;
+    state_.gate_ui.text = format_gate_status(state_.gate_ui);
+}
+
+bool OpenCVApp::undo_gate() {
+    refresh_undo_state();
+    if (undo_state_ != GateUndoState::Available || target_gate_ < 1 || target_gate_ > 2) {
+        std::string reason = "UNDO unavailable: no backup for G" + std::to_string(target_gate_);
+        if (undo_state_ == GateUndoState::BackupInvalid) {
+            reason = "UNDO unavailable: backup invalid";
+        } else if (undo_state_ == GateUndoState::Ambiguous) {
+            reason = "UNDO unavailable: ambiguous backup";
+        }
+        refuse_gate_operation(reason);
+        return false;
+    }
+
+    GateStore backup;
+    const auto report = backup.load_checked(gate_store_.backup_path());
+    if (report.status != GateLoadStatus::Ok) {
+        undo_state_ = GateUndoState::BackupInvalid;
+        state_.gate_ui.undo = undo_state_;
+        state_.gate_ui.text = format_gate_status(state_.gate_ui);
+        return false;
+    }
+
+    const auto raw = backup.raw_slot(static_cast<GateId>(target_gate_));
+    const GateCommitResult restored =
+        gate_store_.restore_slot_from_raw(static_cast<GateId>(target_gate_), raw);
+    if (!restored.ok) {
+        state_.gate_ui.local = GateLocalState::Failed;
+        state_.gate_ui.local_detail = "UNDO FAILED; CONFIG UNCHANGED";
+        state_.gate_ui.text = format_gate_status(state_.gate_ui);
+        return false;
+    }
+
+    load_gate_config();
+    state_.gate_ui.local = GateLocalState::Saved;
+    state_.gate_ui.local_detail = "UNDO SAVED";
+    colors_dirty_ = true;
+    refresh_target_status();
+    (void)publish_colors();
+    refresh_undo_state();
+    return true;
+}
+
+void OpenCVApp::set_gate_role(int slot, const std::string& role) {
+    if (slot == 3) {
+        refuse_gate_operation("role not applicable to G3");
+        return;
+    }
+    if (slot < 1 || slot > 2) return;
+    const auto record = gate_store_.gate(static_cast<GateId>(slot));
+    if (!record) {
+        refuse_gate_operation("G" + std::to_string(slot) + " role refused: not calibrated");
+        return;
+    }
+
+    GateRecord updated = *record;
+    updated.role = (role == "ours" || role == "opponent") ? role : "unset";
+    updated.ts.clear();
+    commit_gate_record(slot, updated, "ROLE SAVED");
+}
+
+void OpenCVApp::toggle_pause() {
+    state_.paused = !state_.paused;
+    pc_ui_has_last_ = false;
+    pc_ui_now_fps_ = 0.0;
+    pc_ui_window_started_ = false;
+    pc_ui_window_frames_ = 0;
+    pc_ui_has_avg_ = false;
+    log_.push(state_.paused ? "PAUSED" : "RESUMED");
+}
+
+void OpenCVApp::refresh_selection_sample() {
+    if (selection_target_ == 0 || selection_start_.x < 0 || portrait_frame_.empty()) {
+        return;
+    }
+    const auto fitted = fit_rect(468, 520, portrait_frame_.cols, portrait_frame_.rows);
+    const auto selection = map_preview_selection(fitted, selection_start_, selection_current_,
+                                                 portrait_frame_.cols, portrait_frame_.rows);
+    if (!selection.ok) {
+        state_.gate_ui.selection = GateSelectionState::Invalid;
+        state_.gate_ui.selection_reason = selection.reason;
+        state_.gate_ui.has_sample = false;
+        state_.gate_ui.text = format_gate_status(state_.gate_ui);
+        return;
+    }
+    const auto sample = sample_gate_roi(portrait_frame_, selection.rect);
+    state_.gate_ui.roi_w = sample.roi.width;
+    state_.gate_ui.roi_h = sample.roi.height;
+    state_.gate_ui.total_pixels = sample.total_pixels;
+    state_.gate_ui.valid_pixels = sample.valid_pixels;
+    state_.gate_ui.rejected_pixels = sample.rejected_pixels;
+    state_.gate_ui.median_rgb = sample.median_rgb;
+    state_.gate_ui.mean_rgb = sample.mean_rgb;
+    state_.gate_ui.lab_center = sample.lab_center;
+    state_.gate_ui.lab_range = sample.lab_range;
+    state_.gate_ui.has_sample = !sample.roi.empty();
+    state_.gate_ui.selection = sample.valid ? GateSelectionState::Valid : GateSelectionState::Invalid;
+    state_.gate_ui.selection_reason = sample.reason;
+    state_.gate_ui.text = format_gate_status(state_.gate_ui);
 }
 
 } // namespace camera_cpp::laptop

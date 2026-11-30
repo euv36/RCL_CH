@@ -37,6 +37,10 @@ struct FieldRegionDiagnostics {
     int lab_b_mode = -1;
     int boundary_margin_px = 0;
     const char* reason = "disabled";
+    int candidate_pixels = 0;
+    int processing_width = 0;
+    int processing_height = 0;
+    const char* color_order = "unknown";
 };
 
 struct GateThreshold {
@@ -98,6 +102,7 @@ public:
     const cv::Mat& component_mask(std::size_t slot) const noexcept;
 
 private:
+    void reset_gate_state();
     cv::Mat lab_;
     cv::Mat lab_small_;
     cv::Mat small_a_;

@@ -2,6 +2,10 @@
 
 #include <array>
 #include <chrono>
+#include <cstdint>
+#include <filesystem>
+#include <functional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -13,6 +17,8 @@
 #include "laptop/pi_video_client.hpp"
 #include "laptop/state.hpp"
 #include "laptop/status_panel_client.hpp"
+#include "laptop/opencv_ui_layout.hpp"
+#include "laptop/ui_status.hpp"
 
 #include "cam_settings_config.hpp"
 #include "field_map.hpp"
@@ -31,9 +37,14 @@ void apply_pi_status(const ParsedStatus& status, AppState& state);
 std::string pc_local_field_label(const FieldRegionDiagnostics& diagnostics);
 
 // Главное окно системы на OpenCV HighGUI: видео Pi, трекинг и все панели.
+using GateNowFn = std::function<std::chrono::steady_clock::time_point()>;
+using GatePublishFn = std::function<bool(std::span<const GateColorOut>)>;
+
 class OpenCVApp {
 public:
     OpenCVApp();
+    OpenCVApp(std::filesystem::path gates_path, GateStore store,
+              GateNowFn now = {}, GatePublishFn publish = {});
 
     // Запускает цикл окна; возвращает 0 при нормальном выходе.
     int run();
@@ -55,6 +66,8 @@ public:
 
     // Обрабатывает событие мыши HighGUI.
     void handle_mouse(int event, int x, int y, int flags);
+    // Переводит координаты окна в координаты логического canvas.
+    bool map_display_point(int& x, int& y) const;
 
     // обрабатывает мышь во вспомогательных окнах.
     void handle_aux_mouse(const std::string& window, int event, int x, int y);
@@ -70,6 +83,12 @@ public:
     bool has_frame() const noexcept;
     cv::Size last_frame_size() const noexcept;
     int frames_processed() const noexcept;
+    PcUiStatus pc_ui_status(std::chrono::steady_clock::time_point now) const;
+
+    void load_gate_config();
+    void tick();
+    GatePiState publish_colors(bool force = false);
+    void set_gate_role(int slot, const std::string& role);
 
 private:
     void load_saved_gates();
@@ -77,11 +96,26 @@ private:
     void apply_status(const ParsedStatus& status);
     void connect_source();
     void save_gate(int slot);
-    void publish_colors(bool force = false);
+    void save_gate_safe(int slot);
+    void clear_selection(const std::string& reason);
+    void refresh_target_status();
+    void refresh_selection_sample();
     void send_cam_settings();
     void calibrate_lab(int delta);
+    bool commit_gate_record(int slot, const GateRecord& record, const std::string& detail);
+public:
+    bool apply_lab_component(int index, int value);
+    bool adjust_lab(int delta);
+    void request_reset();
+    void confirm_reset();
+    void cancel_reset(const std::string& reason);
+    void refuse_gate_operation(const std::string& reason);
+    void toggle_pause();
+    bool undo_gate();
+    void refresh_undo_state();
+
+private:
     void bind_field();
-    void set_gate_role(int slot, const std::string& role);
     void render_main();
     void render_radar();
     void render_hsv();
@@ -102,6 +136,8 @@ private:
     cv::Mat field_edges_;
     cv::Mat hsv_frame_;
     cv::Mat canvas_;
+    cv::Mat display_;
+    DisplayTransform display_transform_{};
     cv::Mat radar_canvas_;
     cv::Mat cam_canvas_;
     cv::Mat help_canvas_;
@@ -128,8 +164,30 @@ private:
     int frames_processed_ = 0;
     int fps_frame_count_ = 0;
     std::chrono::steady_clock::time_point fps_last_time_ = std::chrono::steady_clock::now();
+    bool pc_ui_has_last_ = false;
+    std::chrono::steady_clock::time_point pc_ui_last_frame_at_{};
+    double pc_ui_now_fps_ = 0.0;
+    bool pc_ui_window_started_ = false;
+    std::chrono::steady_clock::time_point pc_ui_window_start_{};
+    int pc_ui_window_frames_ = 0;
+    bool pc_ui_has_avg_ = false;
+    double pc_ui_avg_fps_ = 0.0;
     int selected_threshold_slot_ = 0;
     int target_gate_ = 1;
+    std::filesystem::path gates_path_ = "saved_gates.json";
+    GateNowFn now_;
+    GatePublishFn publish_fn_;
+    cv::Size last_input_size_{};
+    int selection_target_ = 0;
+    std::uint64_t selection_generation_ = 0;
+    std::uint64_t source_generation_ = 0;
+    std::uint64_t selection_source_generation_ = 0;
+    int config_generation_ = 0;
+    int reset_pending_slot_ = 0;
+    std::uint64_t reset_pending_generation_ = 0;
+    std::chrono::steady_clock::time_point reset_pending_at_{};
+    GateUndoState undo_state_ = GateUndoState::None;
+    int undo_slot_ = 0;
     int help_tab_ = 0;
     bool quit_requested_ = false;
     bool need_connect_ = false;

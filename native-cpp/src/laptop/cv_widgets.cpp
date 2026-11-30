@@ -1,6 +1,7 @@
 #include "laptop/cv_widgets.hpp"
 
 #include <algorithm>
+#include <sstream>
 #include <string>
 
 #include <opencv2/imgproc.hpp>
@@ -30,6 +31,45 @@ void draw_label(cv::Mat& canvas, const std::string& text, int x, int y, int max_
 }
 
 } // namespace
+
+std::vector<std::string> wrap_text_lines(const std::string& text, int max_width, double scale,
+                                         int max_lines) {
+    std::vector<std::string> lines;
+    if (max_width <= 0 || max_lines <= 0 || text.empty()) return lines;
+
+    const auto width_of = [scale](const std::string& value) {
+        int baseline = 0;
+        return cv::getTextSize(value, kFont, scale, 1, &baseline).width;
+    };
+
+    std::istringstream words(text);
+    std::string word;
+    std::string line;
+    while (words >> word) {
+        // Слишком длинное слово режем по символам, иначе строка вылезет за панель.
+        while (width_of(word) > max_width) {
+            if (static_cast<int>(lines.size()) >= max_lines) return lines;
+            std::size_t fit = word.size();
+            while (fit > 1 && width_of(word.substr(0, fit)) > max_width) --fit;
+            lines.push_back(word.substr(0, fit));
+            word.erase(0, fit);
+        }
+        if (word.empty()) continue;
+
+        const std::string candidate = line.empty() ? word : line + " " + word;
+        if (width_of(candidate) <= max_width) {
+            line = candidate;
+            continue;
+        }
+        if (!line.empty()) {
+            if (static_cast<int>(lines.size()) >= max_lines) return lines;
+            lines.push_back(line);
+        }
+        line = word;
+    }
+    if (!line.empty() && static_cast<int>(lines.size()) < max_lines) lines.push_back(line);
+    return lines;
+}
 
 bool CvRect::contains(int px, int py) const noexcept {
     return px >= x && px < x + w && py >= y && py < y + h;
@@ -84,8 +124,11 @@ void CvLog::draw(cv::Mat& canvas, const CvRect& area) const {
     const int step = 16;
     int y = area.y + area.h - 6;
     for (auto it = lines_.rbegin(); it != lines_.rend() && y > area.y + 12; ++it) {
-        draw_label(canvas, *it, area.x + 6, y, area.w - 12);
-        y -= step;
+        const auto wrapped = wrap_text_lines(*it, area.w - 12, 0.5, 4);
+        for (auto line = wrapped.rbegin(); line != wrapped.rend() && y > area.y + 12; ++line) {
+            draw_label(canvas, *line, area.x + 6, y, area.w - 12);
+            y -= step;
+        }
     }
 }
 

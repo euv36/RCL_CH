@@ -4,8 +4,8 @@
 # It never starts a service and never enables a systemd unit.
 set -euo pipefail
 
-PI_HOST="${PI_HOST:-192.168.1.50}"
-PI_USER="${PI_USER:-pi}"
+PI_HOST="${PI_HOST:-10.90.163.51}"
+PI_USER="${PI_USER:-twox}"
 PI_DIR="${PI_DIR:-/tmp/camera_cpp_smoke}"
 PI_BUILD_JOBS="${PI_BUILD_JOBS:-2}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

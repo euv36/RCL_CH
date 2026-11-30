@@ -17,10 +17,11 @@ namespace {
 
 constexpr int kSendHighWaterMark = 16;
 
-// Отправляет текст без блокировки: потеря сообщения допустима, UI важнее.
-void send_text(void* socket, const std::string& text) {
-    if (socket == nullptr) return;
-    (void)zmq_send(socket, text.data(), text.size(), ZMQ_DONTWAIT);
+// Отправляет текст без блокировки; true только при полной отправке.
+bool send_text(void* socket, std::string_view text) {
+    if (socket == nullptr) return false;
+    const int sent = zmq_send(socket, text.data(), text.size(), ZMQ_DONTWAIT);
+    return sent >= 0 && static_cast<std::size_t>(sent) == text.size();
 }
 
 } // namespace
@@ -82,11 +83,11 @@ bool GatePublisher::bind(int colors_port, int cam_port) {
     return true;
 }
 
-void GatePublisher::publish_gates(std::span<const GateColorOut> gates) {
-    send_text(colors_socket_, build_gate_payload(gates));
+bool GatePublisher::publish_gates(std::span<const GateColorOut> gates) {
+    return send_text(colors_socket_, build_gate_payload(gates));
 }
 
-void GatePublisher::publish_cam_settings(const std::array<float, 8>& controls) {
+bool GatePublisher::publish_cam_settings(const std::array<float, 8>& controls) {
     const auto ranges = CamSettingsConfig::ranges();
     nlohmann::json message;
     message["cmd"] = "set";
@@ -94,7 +95,7 @@ void GatePublisher::publish_cam_settings(const std::array<float, 8>& controls) {
     for (std::size_t index = 0; index < ranges.size() && index < controls.size(); ++index) {
         message["controls"][ranges[index].first] = static_cast<int>(controls[index]);
     }
-    send_text(cam_socket_, message.dump());
+    return send_text(cam_socket_, message.dump());
 }
 
 void GatePublisher::close() {

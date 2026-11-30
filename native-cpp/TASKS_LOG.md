@@ -1,8 +1,8 @@
-# TASKS_LOG — native camera project
+﻿# TASKS_LOG вЂ” native camera project
 
 This is the forward-looking task ledger. Historical fixes remain in `FIX_LOG.md`; do not rewrite that history into this file.
 
-## Bundle restructuring baseline — 2026-11-20
+## Bundle restructuring baseline вЂ” 2026-11-20
 
 - [x] Reorganized the handoff bundle into `projects/` and `resources/agent/` without changing the internal source layout of either project.
 - [x] Kept the legacy Python project intact and designated it read-only.
@@ -23,6 +23,22 @@ This is the forward-looking task ledger. Historical fixes remain in `FIX_LOG.md`
 
 Add tasks with links to the relevant plan/spec and record verification evidence. Do not mark hardware-dependent tasks complete based only on local compilation.
 
+### M7 `field-radar-view` вЂ” С‚РѕРї-РґР°СѓРЅ РєР°СЂС‚Р° РїРѕР»СЏ РІ UI (Р·Р°РІРµРґРµРЅРѕ 2026-11-26, РЅРµ РЅР°С‡Р°С‚Рѕ)
+
+РРґРµСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ 2026-11-26: РІ `camera_ui` РїРѕРєР°Р·С‹РІР°С‚СЊ РІРёРґ РїРѕР»СЏ СЃРІРµСЂС…Сѓ СЃ РїРѕР»РѕР¶РµРЅРёРµРј СЂРѕР±РѕС‚Р°, СЃС‚СЂРµР»РєРѕР№ РєСѓСЂСЃР° Рё СЂР°СЃСЃС‚РѕСЏРЅРёСЏРјРё РѕС‚ СЂРѕР±РѕС‚Р° РґРѕ РІРѕСЂРѕС‚ G1/G2 Рё РґРѕ РјСЏС‡Р° G3. РќРµ РїСѓС‚Р°С‚СЊ СЃ СЃСѓС‰РµСЃС‚РІСѓСЋС‰РёРј СЂРµР¶РёРјРѕРј `RADAR` (РґСѓРіРё РІРѕСЂРѕС‚: СѓРіРѕР»/СЂРѕР»СЊ/`dist_cm`).
+
+- [ ] РџРѕСЂСЏРґРѕРє: РїРѕСЃР»Рµ M6, РѕС‚РґРµР»СЊРЅС‹Р№ РјРѕРґСѓР»СЊ; spec РЅРµ СЃРѕР·РґР°РЅР°, implementation Р·Р°РїСЂРµС‰РµРЅР°. Р’ СѓС‚РІРµСЂР¶РґС‘РЅРЅС‹Р№ M1вЂ“M6 roadmap РЅРµ РІС…РѕРґРёС‚.
+- [ ] Р РµС€РµРЅРёРµ 2026-11-26: РїРѕР·Р° СЃС‡РёС‚Р°РµС‚СЃСЏ **РЅР° Pi**; СЌРЅРєРѕРґРµСЂС‹ РєРѕР»С‘СЃ Рё MPU6050 РїРѕРґРєР»СЋС‡Р°СЋС‚СЃСЏ РЅР°РїСЂСЏРјСѓСЋ Рє Pi (С‚РёРєРё вЂ” GPIO, РіРёСЂРѕСЃРєРѕРї вЂ” I2C), РЅРµ С‡РµСЂРµР· Mega. UI РїРѕР»СѓС‡Р°РµС‚ РіРѕС‚РѕРІСѓСЋ РїРѕР·Сѓ С‡РµСЂРµР· СЃС‚Р°С‚СѓСЃ-РєРѕРЅС‚СЂР°РєС‚. РљРѕРјРїРѕРЅРµРЅС‚ Pi (camera_service РёР»Рё robot_core) вЂ” СЂРµС€РёС‚СЊ РІ spec 7A; РїСЂРё РїРµСЂРµРµР·РґРµ IMU РЅР° Pi `T_HDG` РґР»СЏ РїРѕР·С‹ РЅРµ РЅСѓР¶РµРЅ, СЃСѓРґСЊР±Сѓ UART-СЃРѕРѕР±С‰РµРЅРёСЏ СЂРµС€РёС‚СЊ С‚Р°Рј Р¶Рµ.
+- [ ] РњРѕРґРµР»СЊ РїРѕР·С‹ вЂ” СЂРµС€РµРЅРёРµ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ 2026-11-26: С„СЊСЋР¶РЅ С‚СЂС‘С… РёСЃС‚РѕС‡РЅРёРєРѕРІ:
+  1. СЌРЅРєРѕРґРµСЂС‹ РІ РєРѕР»С‘СЃР°С… вЂ” dead reckoning; С‚РёРєРё С‡РёС‚Р°РµС‚ Pi РЅР°РїСЂСЏРјСѓСЋ (GPIO), РєРѕСЂРѕС‚РєР°СЏ РґРёСЃС‚Р°РЅС†РёСЏ С‚РѕС‡РЅР°СЏ, РЅРѕ omni-РєРѕР»С‘СЃР° РЅР° РєРѕРІСЂРµ РїСЂРѕСЃРєР°Р»СЊР·С‹РІР°СЋС‚, РѕС€РёР±РєР° РЅР°РєР°РїР»РёРІР°РµС‚СЃСЏ;
+  2. РєР°РјРµСЂР° вЂ” СЂР°СЃСЃС‚РѕСЏРЅРёРµ РґРѕ РІРѕСЂРѕС‚ Рё РїРѕР»РѕР¶РµРЅРёРµ РѕС‚РЅРѕСЃРёС‚РµР»СЊРЅРѕ РєСЂР°С‘РІ РїРѕР»СЏ; Р°Р±СЃРѕР»СЋС‚РЅР°СЏ РїСЂРёРІСЏР·РєР° Р±РµР· РґСЂРµР№С„Р°, РЅРѕ СЂРµРґРєР°СЏ Рё С‚СЂРµР±СѓРµС‚ ray-LUT, РїСЂРѕС„РёР»СЏ С€РёСЂРёРЅС‹ РІРѕСЂРѕС‚ (СЃ 2026-11-26 РІ РєРѕРґРµ 60 СЃРј, `kOfficialGateWidthCm`) Рё РґРµС‚РµРєС†РёРё Р±РµР»С‹С… Р»РёРЅРёР№ (СЃРµР№С‡Р°СЃ РµС‘ РЅРµС‚: Field ROI вЂ” РјР°СЃРєР° РєРѕРІСЂР°, РєСЂР°Р№/СЃС‚РµРЅС‹ С‚РѕР»СЊРєРѕ РёСЃРєР»СЋС‡Р°СЋС‚СЃСЏ);
+  3. РіРёСЂРѕСЃРєРѕРї MPU6050 РЅР° I2C Pi (DMP heading) вЂ” РєСѓСЂСЃ; yaw РґСЂРµР№С„СѓРµС‚, РјР°РіРЅРёС‚РѕРјРµС‚СЂР° РЅРµС‚.
+- [ ] Р§РµРіРѕ РЅРµС‚ РІ РєРѕРґРµ: С‡С‚РµРЅРёСЏ СЌРЅРєРѕРґРµСЂРѕРІ Рё IMU РЅР° Pi, РѕС†РµРЅРєРё РїРѕР·С‹, РґРµС‚РµРєС†РёРё Р»РёРЅРёР№ РїРѕР»СЏ, ray-LUT. РќРѕРІРѕРµ UART-СЃРѕРѕР±С‰РµРЅРёРµ СЃ С‚РёРєР°РјРё РЅРµ РЅСѓР¶РЅРѕ вЂ” РґР°РЅРЅС‹Рµ СЌРЅРєРѕРґРµСЂРѕРІ РїСЂРёС…РѕРґСЏС‚ РЅР° Pi СЃ РїР»Р°С‚С‹-Р°РіСЂРµРіР°С‚РѕСЂР°. РќСѓР¶РЅС‹ РєРѕРЅС‚СЂР°РєС‚С‹: РїСЂРёС‘Рј РєР°РґСЂРѕРІ СЌРЅРєРѕРґРµСЂРѕРІ, РїРѕР·Р° РІ СЃС‚Р°С‚СѓСЃРµ, EKF/РєРѕРјРїР»РµРјРµРЅС‚Р°СЂРЅС‹Р№ С„РёР»СЊС‚СЂ.
+- [ ] Р–РµР»РµР·Рѕ СЌРЅРєРѕРґРµСЂРѕРІ (СЂРµС€РµРЅРёРµ 2026-11-27): 4 РјР°РіРЅРёС‚РЅС‹Рµ РіРѕР»РѕРІРєРё W0..W3 СЃ Р°РЅР°Р»РѕРіРѕРІС‹РјРё SIN/COS + INDEX; РїР»Р°С‚Р°-Р°РіСЂРµРіР°С‚РѕСЂ вЂ” ADS7828 (I2C 0x48, 8 РєР°РЅР°Р»РѕРІ, VREF +5 Р’) Рё PCF8574 (0x20, 4 INDEX), РѕРґРЅР° С€РёРЅР° I2C, РїРѕРґС‚СЏР¶РєРё 4,7 РєРћРј Рє +5 Р’. РќР° РїСѓС‚Рё Рє Pi 4B СЃС‚РѕРёС‚ Р»РѕРіРёС‡РµСЃРєРёР№ РєРѕРЅРІРµСЂС‚РµСЂ СѓСЂРѕРІРЅРµР№ (РЅРµ СЂРµР·РёСЃС‚РёРІРЅС‹Р№ РґРµР»РёС‚РµР»СЊ) вЂ” СЌР»РµРєС‚СЂРёС‡РµСЃРєРё РєРѕСЂСЂРµРєС‚РЅРѕ; Р»РёРЅРє Arduino в†” Pi вЂ” USB. РћС‚РєСЂС‹С‚Рѕ: С‡РёС‚Р°РµС‚ Р»Рё Pi ADS7828/PCF8574 РЅР°РїСЂСЏРјСѓСЋ РєР°Рє РјР°СЃС‚РµСЂ (С‚РѕРіРґР° Nano РІ СЂР°Р±РѕС‡РµРј РєРѕРЅС‚СѓСЂРµ РЅРµ РЅСѓР¶РµРЅ), РёР»Рё Nano РѕСЃС‚Р°С‘С‚СЃСЏ РјР°СЃС‚РµСЂРѕРј Рё РїРµСЂРµРґР°С‘С‚ СЃСЌРјРїР»С‹ РїРѕ USB РєР°РґСЂРѕРј `T_ENC`. РЈРіРѕР» (atan2) Рё РєР°Р»РёР±СЂРѕРІРєСѓ offset/gain РїРѕ SIN/COS СЃС‡РёС‚Р°С‚СЊ РЅР° Pi; `pigpio` РґР»СЏ РєРІР°РґСЂР°С‚СѓСЂС‹ Р±РѕР»СЊС€Рµ РЅРµ РЅСѓР¶РµРЅ.
+- [ ] Р Р°Р·Р±РёС‚СЊ РЅР° РґРІР° slice: **7A `robot-pose`** (headless: С‚РёРєРё + РіРёСЂРѕСЃРєРѕРї + РєР°РјРµСЂРЅС‹Рµ РїРѕРїСЂР°РІРєРё, unit-С‚РµСЃС‚С‹ РЅР° СЃРёРЅС‚РµС‚РёРєРµ Рё Р·Р°РїРёСЃСЏС…) Рё **7B `field-radar-view`** (UI). 7B Р±РµР· РІР°Р»РёРґРЅРѕР№, РЅРµРјР°СЂРєРёСЂРѕРІР°РЅРЅРѕР№ РїРѕР·С‹ РЅРµ СЂРёСЃСѓРµС‚ В«РїСЂРёРјРµСЂРЅРѕВ»: РїСЂРё РїСЂРѕРїР°РґР°РЅРёРё РїРѕРїСЂР°РІРѕРє вЂ” `est`/`DR` СЃ СЏРІРЅРѕР№ РґРµРіСЂР°РґР°С†РёРµР№.
+- [ ] РџСЂР°РІРёР»Р° РѕС‚СЂРёСЃРѕРІРєРё: `est` Рё `measured` СЂР°Р·Р»РёС‡Р°С‚СЊ СЏРІРЅРѕ; `field_map.json` РЅРµ РїРµСЂРµР·Р°РїРёСЃС‹РІР°С‚СЊ; stale/missing РёСЃС‚РѕС‡РЅРёРє в†’ `N/A`, РЅРµ `0`.
+- РџСЂРѕРІРµСЂРєР°: `WINDOWS UI RUNTIME` РѕР±СЏР·Р°С‚РµР»РµРЅ (СЂРµР°Р»СЊРЅС‹Р№ `camera_ui.exe`, СЃРєСЂРёРЅС€РѕС‚С‹); synthetic layout test РµРіРѕ РЅРµ Р·Р°РјРµРЅСЏРµС‚. РџРѕР·Р° СЂРѕР±РѕС‚Р° РґРѕРїРѕР»РЅРёС‚РµР»СЊРЅРѕ С‚СЂРµР±СѓРµС‚ `ROBOT LOAD VERIFIED` вЂ” РЅРµ РїРѕРґРјРµРЅСЏС‚СЊ PC-РїСЂРѕРІРµСЂРєРѕР№.
+
 ## Verification notes
 
 - Local Linux C++20 and C++23 builds: PASS for dependency-available targets. OpenCV and libzmq were not found, so `camera_service`/V4L2/ZMQ targets were not built or linked. `color_listener.cpp` and `gate_publisher.cpp` passed syntax-only compilation against a temporary ZeroMQ declaration stub in both standard modes. SDL2/OpenGL/ImGui were not available, so the full desktop UI target was not built.
@@ -30,7 +46,7 @@ Add tasks with links to the relevant plan/spec and record verification evidence.
 - Four `-Wconversion` warnings in the gate-cluster test helper were resolved with explicit conversions.
 - No Raspberry Pi or physical camera test was run as part of bundle restructuring or this language-standard migration.
 
-## C++20 / Raspberry Pi 4 migration — 2026-11-20
+## C++20 / Raspberry Pi 4 migration вЂ” 2026-11-20
 
 - Production standard: C++20, required, no compiler extensions.
 - Optional mode: C++23, with an `if consteval` configure probe; no C++23-only library API is required by production code.
@@ -39,16 +55,16 @@ Add tasks with links to the relevant plan/spec and record verification evidence.
 - Deploy preparation now uses `pi-release`, builds only `camera_service`, and defaults to two compile jobs.
 - Hardware state: not re-tested during this configuration migration; FPS/CAM SET claims remain subject to real Pi/camera verification.
 
-## Unified handoff package — 2026-11-21
+## Unified handoff package вЂ” 2026-11-21
 
 - [x] Active `native-cpp` source overlaid from `camera_cpp_pc_split_update.zip` (Windows UI / Raspberry Pi service split).
 - [x] Preserved the full legacy reference, agent prompts, and all bundled skills from `camera_bundle_reorganized.zip`.
 - [x] Preserved existing local calibration/configuration files from the full bundle; the split update itself intentionally omits user config files.
-- [x] Updated live PC-address examples to the user's corrected Windows PC address `192.168.1.10`; historical verification logs remain historical records.
+- [x] Updated live PC-address examples to the user's corrected Windows PC address `10.90.163.120`; historical verification logs remain historical records.
 - [ ] Rebuild and run the merged package; no new build, test, or hardware run is claimed by this packaging step.
 
 
-## Context archive refresh — 2026-11-22
+## Context archive refresh вЂ” 2026-11-22
 
 - [x] Added the localization design dossier, master prompt, wheel STEP model and previews under `resources/project-context/localization/`.
 - [x] Added the assistant working rules in Markdown and DOCX under `resources/agent/`.
@@ -59,7 +75,7 @@ Add tasks with links to the relevant plan/spec and record verification evidence.
 - [x] Integrated the supplied one-file Windows HighGUI startup/visibility patch into `src/laptop/opencv_app.cpp`; preserved its patch note under `docs/reports/`.
 - [ ] Patch integration was not followed by a Windows build or runtime test in this packaging environment.
 
-## Gate implementation + per-feature camera optimization workflow — 2026-11-23
+## Gate implementation + per-feature camera optimization workflow вЂ” 2026-11-23
 
 - [x] Located the active gate design proposal: `docs/superpowers/specs/2026-11-21-fisheye-gate-detection-design.md`; the user explicitly approved its calibrated ray-LUT + fragment-preserving multi-hypothesis architecture and separately authorised implementation on 2026-11-23.
 - [x] Located the camera optimization plan: `docs/superpowers/plans/2026-11-20-camera-audit-refactor.md` and Raspberry Pi camera performance Skill.
@@ -71,18 +87,18 @@ Add tasks with links to the relevant plan/spec and record verification evidence.
 - [ ] Pi camera performance remains unverified; no live device access or performance claim is made by this documentation update.
 
 
-## Approved gate detection — field ROI and fragment evidence — 2026-11-23
+## Approved gate detection вЂ” field ROI and fragment evidence вЂ” 2026-11-23
 
 **User approval:** user confirmed the `calibrated ray-LUT + fragment-preserving multi-hypothesis gate detection` architecture and explicitly commanded development. Scope: active `projects/native-cpp/` gate/camera code, tests, docs and checkpoint packaging. No remote Pi deployment or runtime config/camera setting changes were performed.
 
 - [x] Reinterpreted the three last user frames using their explicit annotations: frame 1 blue gate upper-left; frame 2 blue gate upper-right; frame 3 yellow gate left and blue gate right. Camera also sees walls/space outside field boards. G1/G2 must not be tied to colour or image side.
-- [x] Added adaptive Lab carpet/field mask with 24 px search margin at 640×360 to suppress outside-wall/background while retaining goal pixels at the perimeter. It fails closed when field surface/coverage is invalid.
+- [x] Added adaptive Lab carpet/field mask with 24 px search margin at 640Г—360 to suppress outside-wall/background while retaining goal pixels at the perimeter. It fails closed when field surface/coverage is invalid.
 - [x] Added explicit RGB/BGR input byte-order selection; Pi source sets BGR and PC UI source sets RGB.
 - [x] Preserve every field-filtered connected colour component in `GateTrackResult.fragments` before legacy clustering; additive `fragments`/`fragment_count` JSON fields keep existing status fields compatible.
 - [x] Add field-region diagnostics and per-stage vision timing to Pi JSON; add process FPS/min interframe, interframe timing, estimated missed periods, RSS and CPU percentage.
 - [x] Add field ROI boundary and per-component boxes in PC UI; diagnostics Canny runs at half resolution and reuses output buffers.
 - [x] Optimization pass: cache field morphology kernels; reuse connected-components labels/stats/centroids matrices and component vectors; add a 100-frame cache-footprint stability regression in C++ OpenCV test source.
-- [x] Add 3 user-provided 1920×1080 field samples, manifest and `tools/evaluate_field_region_samples.py`.
+- [x] Add 3 user-provided 1920Г—1080 field samples, manifest and `tools/evaluate_field_region_samples.py`.
 - [x] Python field sample evaluator PASS: blue ROI retention 100% on all 3 samples; yellow ROI retention 97.225% on sample 3; four outer-corner acceptance 0%; field coverages 48.289%, 52.393%, 50.344%. Approximate annotation-only diagnostic, not full detection accuracy or calibration.
 - [x] Host C++20 build on GCC 14.2/CMake 3.31.6 with `-Wall -Wextra -Wpedantic`: 75/75 build steps; CTest 23 pass, 1 expected skip, 0 fail.
 - [x] `python -m py_compile tools/evaluate_field_region_samples.py` passed.
@@ -90,14 +106,14 @@ Add tasks with links to the relevant plan/spec and record verification evidence.
 - [ ] Live Raspberry Pi run/FPS/latency/RAM/CPU/thermal test and Windows UI runtime test are still required. No remote hardware action was performed.
 - [ ] Full fisheye camera calibration/Ray-LUT, physical gate model fitting, multi-hypothesis tracking/occlusion reconstruction and confidence output are NOT part of this completed increment.
 
-Plan: `docs/superpowers/plans/2026-11-23-field-region-and-fragment-preservation.md`; design evidence: `docs/superpowers/specs/2026-11-21-fisheye-gate-detection-design.md` §17; independent review limitations: `docs/reports/code-reviews/2026-11-23-field-region-fragment-evidence-review.md`.
+Plan: `docs/superpowers/plans/2026-11-23-field-region-and-fragment-preservation.md`; design evidence: `docs/superpowers/specs/2026-11-21-fisheye-gate-detection-design.md` В§17; independent review limitations: `docs/reports/code-reviews/2026-11-23-field-region-fragment-evidence-review.md`.
 
 
-### 2026-11-23 — field-aware goal search: carpet boundary + fragment preservation
+### 2026-11-23 вЂ” field-aware goal search: carpet boundary + fragment preservation
 
 - [x] User explicitly approved calibrated fisheye ray-LUT + fragment-preserving multi-hypothesis architecture and explicitly authorized implementation.
 - [x] Incorporate user corrections for three sample frames: blue goal upper-left; blue goal upper-right; two goals yellow-left/blue-right. Camera sees walls/outside space beyond boards; G1/G2 remain independent of colour/side.
-- [x] Implement adaptive Lab field-surface region with coverage validation/fail-closed and a 24 px boundary margin at 640×360.
+- [x] Implement adaptive Lab field-surface region with coverage validation/fail-closed and a 24 px boundary margin at 640Г—360.
 - [x] Preserve all field-filtered gate-color connected components before legacy clusterer; keep old output contract and add status diagnostics.
 - [x] Add PC UI visual diagnostics; cache morphology/connected-components buffers and downsample/reuse overlay edge buffers.
 - [x] Add three sample frames, manifest and reproducible python evaluator; evaluator PASS: blue 100% retention, yellow 97.225%, four outer corners 0%.
@@ -107,60 +123,149 @@ Plan: `docs/superpowers/plans/2026-11-23-field-region-and-fragment-preservation.
 - [ ] Performance/24+ FPS on Pi not measured; ASan/UBSan and clang-tidy not run for OpenCV slice; independent review unavailable.
 - [ ] Ray-LUT/calibration loader, geometric gate fit/left-right/centre, multi-hypothesis association/tracking, occlusion and confidence still not implemented.
 
-Evidence: `docs/superpowers/specs/2026-11-21-fisheye-gate-detection-design.md` §17; plan `docs/superpowers/plans/2026-11-23-field-region-and-fragment-preservation.md`; review `docs/reports/code-reviews/2026-11-23-field-region-fragment-evidence-review.md`; runbook `docs/GATE_FIELD_TEST_RUNBOOK_RU.md`; verification `docs/VERIFICATION.md`.
+Evidence: `docs/superpowers/specs/2026-11-21-fisheye-gate-detection-design.md` В§17; plan `docs/superpowers/plans/2026-11-23-field-region-and-fragment-preservation.md`; review `docs/reports/code-reviews/2026-11-23-field-region-fragment-evidence-review.md`; runbook `docs/GATE_FIELD_TEST_RUNBOOK_RU.md`; verification `docs/VERIFICATION.md`.
 
-## M1 `vision-source-contract` — типизированная Pi-диагностика и источник ворот — 2026-11-24
+## M1 `vision-source-contract` вЂ” С‚РёРїРёР·РёСЂРѕРІР°РЅРЅР°СЏ Pi-РґРёР°РіРЅРѕСЃС‚РёРєР° Рё РёСЃС‚РѕС‡РЅРёРє РІРѕСЂРѕС‚ вЂ” 2026-11-24
 
-**Spec:** `RoboFootball_Conversation_Package_2026-11-24/06_M1_SPECIFICATION_PACKAGE/RoboFootball_SPEC_M1_SOURCE_DIAGNOSTICS_2026-11-24.md` (v1.0, status DRAFT; read-only, не редактировался).
-**Plan:** `docs/superpowers/plans/2026-11-24-m1-vision-source-contract.md` (Tasks 1–4).
-**Review:** [APPROVED](docs/reports/code-reviews/2026-11-24-m1-vision-source-contract-review.md) — независимое whole-branch review; I-1 (Local positive test) исправлен и прошёл scoped re-review; 7 Minors отложены.
+**Spec:** `RoboFootball_Conversation_Package_2026-11-24/06_M1_SPECIFICATION_PACKAGE/RoboFootball_SPEC_M1_SOURCE_DIAGNOSTICS_2026-11-24.md` (v1.0, status DRAFT; read-only, РЅРµ СЂРµРґР°РєС‚РёСЂРѕРІР°Р»СЃСЏ).
+**Plan:** `docs/superpowers/plans/2026-11-24-m1-vision-source-contract.md` (Tasks 1вЂ“4).
+**Review:** [APPROVED](docs/reports/code-reviews/2026-11-24-m1-vision-source-contract-review.md) вЂ” РЅРµР·Р°РІРёСЃРёРјРѕРµ whole-branch review; I-1 (Local positive test) РёСЃРїСЂР°РІР»РµРЅ Рё РїСЂРѕС€С‘Р» scoped re-review; 7 Minors РѕС‚Р»РѕР¶РµРЅС‹.
 
-**Что изменено (только host: парсер и source selection)**
+**Р§С‚Рѕ РёР·РјРµРЅРµРЅРѕ (С‚РѕР»СЊРєРѕ host: РїР°СЂСЃРµСЂ Рё source selection)**
 
-- `src/laptop/status_panel_client.hpp/.cpp`: добавлены типизированные `PiFieldRegionStatus`, `PiVisionTimingStatus`, `PiPerformanceStatus` и поля `field_region`/`vision_timing`/`performance` в `ParsedStatus`. Отсутствующая секция → `present=false`; malformed/out-of-range значения → `nullopt` и не инвалидируют legacy gates. `frame_wh` вне `[0, INT_MAX]` → `0` вместо UB.
-- `src/laptop/status_panel_client.hpp/.cpp`: `GateFragmentStatus`, `fragments_present`, `fragment_count`, `gate_fragments`. Массив `fragments` отсутствует vs пустой различаются; элемент валиден при `x,y>=0`, `w,h>0`, `x+w<=frame_w`, `y+h<=frame_h` (при валидном `frame_wh`); невалидный элемент отбрасывается по одному.
-- Numeric hardening: `read_float` отвергает non-finite/out-of-float-range до `static_cast`; gate `id` читается целым `[0, INT_MAX]` без float round-trip; unsigned id > `INT_MAX` не оборачивается в отрицательное.
-- `src/laptop/opencv_app.hpp/.cpp`: `clear_operational_gates`, `apply_pi_status`, `pc_local_field_label`. В Pi-режиме операционный радар заполняется только fresh+valid Pi status; stale/invalid очищает Pi-значения без PC fallback; `refresh_tracking()` пишет `radar_gates` только при `SourceKind::Local`; PC-local field ROI label всегда с префиксом `PC LOCAL`; `fps_ui` больше не перезаписывается Pi status.
-- Tests: `tests/laptop/status_panel_client_test.cpp`, `tests/laptop/opencv_app_test.cpp` (включая исправление pre-existing missing-initializer warning в `opencv_app_test.cpp`). Pi producer, wire keys, порты, G3, CMake, `saved_gates.json`, `imgui.ini`, `FIX_LOG.md` не менялись.
+- `src/laptop/status_panel_client.hpp/.cpp`: РґРѕР±Р°РІР»РµРЅС‹ С‚РёРїРёР·РёСЂРѕРІР°РЅРЅС‹Рµ `PiFieldRegionStatus`, `PiVisionTimingStatus`, `PiPerformanceStatus` Рё РїРѕР»СЏ `field_region`/`vision_timing`/`performance` РІ `ParsedStatus`. РћС‚СЃСѓС‚СЃС‚РІСѓСЋС‰Р°СЏ СЃРµРєС†РёСЏ в†’ `present=false`; malformed/out-of-range Р·РЅР°С‡РµРЅРёСЏ в†’ `nullopt` Рё РЅРµ РёРЅРІР°Р»РёРґРёСЂСѓСЋС‚ legacy gates. `frame_wh` РІРЅРµ `[0, INT_MAX]` в†’ `0` РІРјРµСЃС‚Рѕ UB.
+- `src/laptop/status_panel_client.hpp/.cpp`: `GateFragmentStatus`, `fragments_present`, `fragment_count`, `gate_fragments`. РњР°СЃСЃРёРІ `fragments` РѕС‚СЃСѓС‚СЃС‚РІСѓРµС‚ vs РїСѓСЃС‚РѕР№ СЂР°Р·Р»РёС‡Р°СЋС‚СЃСЏ; СЌР»РµРјРµРЅС‚ РІР°Р»РёРґРµРЅ РїСЂРё `x,y>=0`, `w,h>0`, `x+w<=frame_w`, `y+h<=frame_h` (РїСЂРё РІР°Р»РёРґРЅРѕРј `frame_wh`); РЅРµРІР°Р»РёРґРЅС‹Р№ СЌР»РµРјРµРЅС‚ РѕС‚Р±СЂР°СЃС‹РІР°РµС‚СЃСЏ РїРѕ РѕРґРЅРѕРјСѓ.
+- Numeric hardening: `read_float` РѕС‚РІРµСЂРіР°РµС‚ non-finite/out-of-float-range РґРѕ `static_cast`; gate `id` С‡РёС‚Р°РµС‚СЃСЏ С†РµР»С‹Рј `[0, INT_MAX]` Р±РµР· float round-trip; unsigned id > `INT_MAX` РЅРµ РѕР±РѕСЂР°С‡РёРІР°РµС‚СЃСЏ РІ РѕС‚СЂРёС†Р°С‚РµР»СЊРЅРѕРµ.
+- `src/laptop/opencv_app.hpp/.cpp`: `clear_operational_gates`, `apply_pi_status`, `pc_local_field_label`. Р’ Pi-СЂРµР¶РёРјРµ РѕРїРµСЂР°С†РёРѕРЅРЅС‹Р№ СЂР°РґР°СЂ Р·Р°РїРѕР»РЅСЏРµС‚СЃСЏ С‚РѕР»СЊРєРѕ fresh+valid Pi status; stale/invalid РѕС‡РёС‰Р°РµС‚ Pi-Р·РЅР°С‡РµРЅРёСЏ Р±РµР· PC fallback; `refresh_tracking()` РїРёС€РµС‚ `radar_gates` С‚РѕР»СЊРєРѕ РїСЂРё `SourceKind::Local`; PC-local field ROI label РІСЃРµРіРґР° СЃ РїСЂРµС„РёРєСЃРѕРј `PC LOCAL`; `fps_ui` Р±РѕР»СЊС€Рµ РЅРµ РїРµСЂРµР·Р°РїРёСЃС‹РІР°РµС‚СЃСЏ Pi status.
+- Tests: `tests/laptop/status_panel_client_test.cpp`, `tests/laptop/opencv_app_test.cpp` (РІРєР»СЋС‡Р°СЏ РёСЃРїСЂР°РІР»РµРЅРёРµ pre-existing missing-initializer warning РІ `opencv_app_test.cpp`). Pi producer, wire keys, РїРѕСЂС‚С‹, G3, CMake, `saved_gates.json`, `imgui.ini`, `FIX_LOG.md` РЅРµ РјРµРЅСЏР»РёСЃСЊ.
 
 **TDD RED/GREEN (host, targeted)**
 
-- Task 1 — RED: build `kCameraCppStatusPanelClientTest` exit 2, compile error `'ParsedStatus' has no member named 'field_region'/'vision_timing'/'performance'`. GREEN: build exit 0; `status_panel_client` Passed.
-- Task 1 numeric fix — RED: unsigned `lab_a_mode = 18446744073709551615` читался как signed `-1` и оставался engaged; `check failed: !huge_unsigned.field_region.lab_a_mode.has_value() at line 141`, exit `0xc0000409`. Huge-double `1e100` RED не наблюдался (GCC давал `+inf`, который отвергался и до фикса) — этот кейс добавлен как regression guard, а не как доказательство падения. GREEN: `status_panel_client` Passed.
-- Task 1b — RED: gate id `1e30` доходил до out-of-range `static_cast<int>` (UB); `check failed: huge_gate_id.gates[0].id == 1 at line 233`, exit `0xc0000409`. GREEN: `status_panel_client` Passed.
-- Task 2 — RED: build exit 2, `'ParsedStatus' has no member named 'fragments_present'/'fragment_count'/'gate_fragments'` (28 errors). GREEN: `status_panel_client` Passed, предупреждений нет.
-- Task 3 — RED: build `kCameraCppOpenCVAppTest` exit 2, `'clear_operational_gates'/'apply_pi_status'/'pc_local_field_label' is not a member of 'camera_cpp::laptop'`. GREEN: `opencv_app` Passed.
-- Task 3 fix round 1 — mutation RED (временно переставлен порядок `clear_operational_gates`/`!valid`, затем файл восстановлен побайтово по SHA-256 `EC3F9B0C…`): `check failed: !invalid_state.radar_gates[0].found at line 110`, exit `0xc0000409`; GREEN `opencv_app` и `status_panel_client` Passed.
-- Task 5 I-1 fix — test-only Local positive case (`opencv_app_test.cpp:134-143`); mutation `Local→None` дал RED `check failed: app.state().radar_gates[0].enabled at line 141`, exit `0xc0000409`; `opencv_app.cpp` восстановлен побайтово (SHA-256 `EC3F9B0C…E1819`), GREEN targeted 2/2 и full 35/34/1 (только pre-existing `tracking`); scoped re-review — ADDRESSED.
+- Task 1 вЂ” RED: build `kCameraCppStatusPanelClientTest` exit 2, compile error `'ParsedStatus' has no member named 'field_region'/'vision_timing'/'performance'`. GREEN: build exit 0; `status_panel_client` Passed.
+- Task 1 numeric fix вЂ” RED: unsigned `lab_a_mode = 18446744073709551615` С‡РёС‚Р°Р»СЃСЏ РєР°Рє signed `-1` Рё РѕСЃС‚Р°РІР°Р»СЃСЏ engaged; `check failed: !huge_unsigned.field_region.lab_a_mode.has_value() at line 141`, exit `0xc0000409`. Huge-double `1e100` RED РЅРµ РЅР°Р±Р»СЋРґР°Р»СЃСЏ (GCC РґР°РІР°Р» `+inf`, РєРѕС‚РѕСЂС‹Р№ РѕС‚РІРµСЂРіР°Р»СЃСЏ Рё РґРѕ С„РёРєСЃР°) вЂ” СЌС‚РѕС‚ РєРµР№СЃ РґРѕР±Р°РІР»РµРЅ РєР°Рє regression guard, Р° РЅРµ РєР°Рє РґРѕРєР°Р·Р°С‚РµР»СЊСЃС‚РІРѕ РїР°РґРµРЅРёСЏ. GREEN: `status_panel_client` Passed.
+- Task 1b вЂ” RED: gate id `1e30` РґРѕС…РѕРґРёР» РґРѕ out-of-range `static_cast<int>` (UB); `check failed: huge_gate_id.gates[0].id == 1 at line 233`, exit `0xc0000409`. GREEN: `status_panel_client` Passed.
+- Task 2 вЂ” RED: build exit 2, `'ParsedStatus' has no member named 'fragments_present'/'fragment_count'/'gate_fragments'` (28 errors). GREEN: `status_panel_client` Passed, РїСЂРµРґСѓРїСЂРµР¶РґРµРЅРёР№ РЅРµС‚.
+- Task 3 вЂ” RED: build `kCameraCppOpenCVAppTest` exit 2, `'clear_operational_gates'/'apply_pi_status'/'pc_local_field_label' is not a member of 'camera_cpp::laptop'`. GREEN: `opencv_app` Passed.
+- Task 3 fix round 1 вЂ” mutation RED (РІСЂРµРјРµРЅРЅРѕ РїРµСЂРµСЃС‚Р°РІР»РµРЅ РїРѕСЂСЏРґРѕРє `clear_operational_gates`/`!valid`, Р·Р°С‚РµРј С„Р°Р№Р» РІРѕСЃСЃС‚Р°РЅРѕРІР»РµРЅ РїРѕР±Р°Р№С‚РѕРІРѕ РїРѕ SHA-256 `EC3F9B0CвЂ¦`): `check failed: !invalid_state.radar_gates[0].found at line 110`, exit `0xc0000409`; GREEN `opencv_app` Рё `status_panel_client` Passed.
+- Task 5 I-1 fix вЂ” test-only Local positive case (`opencv_app_test.cpp:134-143`); mutation `Localв†’None` РґР°Р» RED `check failed: app.state().radar_gates[0].enabled at line 141`, exit `0xc0000409`; `opencv_app.cpp` РІРѕСЃСЃС‚Р°РЅРѕРІР»РµРЅ РїРѕР±Р°Р№С‚РѕРІРѕ (SHA-256 `EC3F9B0CвЂ¦E1819`), GREEN targeted 2/2 Рё full 35/34/1 (С‚РѕР»СЊРєРѕ pre-existing `tracking`); scoped re-review вЂ” ADDRESSED.
 
-**Проверка этого прогона — 2026-11-24**
+**РџСЂРѕРІРµСЂРєР° СЌС‚РѕРіРѕ РїСЂРѕРіРѕРЅР° вЂ” 2026-11-24**
 
-Окружение: Windows 10 19045, MSYS2 UCRT64, GCC 16.2.0, CMake/CTest 4.5.1, MinGW Makefiles, `Release`, OpenCV 5.0.0. Build dir: `C:\path\to\AppData\Local\Temp\opencode\robofootball-host-build-ucrt-m1` (инкрементальная сборка после Tasks 1–3).
+РћРєСЂСѓР¶РµРЅРёРµ: Windows 10 19045, MSYS2 UCRT64, GCC 16.2.0, CMake/CTest 4.5.1, MinGW Makefiles, `Release`, OpenCV 5.0.0. Build dir: `C:\Users\sweetener\AppData\Local\Temp\opencode\robofootball-host-build-ucrt-m1` (РёРЅРєСЂРµРјРµРЅС‚Р°Р»СЊРЅР°СЏ СЃР±РѕСЂРєР° РїРѕСЃР»Рµ Tasks 1вЂ“3).
 
 ```powershell
 $env:PATH = 'C:\msys64\ucrt64\bin;C:\msys64\usr\bin;' + $env:PATH
-$build = 'C:\path\to\AppData\Local\Temp\opencode\robofootball-host-build-ucrt-m1'
+$build = 'C:\Users\sweetener\AppData\Local\Temp\opencode\robofootball-host-build-ucrt-m1'
 cmake --build $build --parallel 8
 ctest --test-dir $build -R '^(status_panel_client|opencv_app)$' --output-on-failure
 ctest --test-dir $build --output-on-failure
 ```
 
-- Build: exit 0, 138.5 s, `[100%] Built target camera_service`. Единственное предупреждение — pre-existing `tests/laptop/gate_publisher_test.cpp:48:74: warning: missing initializer for member 'camera_cpp::laptop::GateColorOut::lab' [-Wmissing-field-initializers]`; этот файл M1 не менялся.
-- Targeted: `100% tests passed out of 2` — `#26 status_panel_client` 0.02 s, `#31 opencv_app` 0.74 s; total 0.77 s; ctest exit 0.
+- Build: exit 0, 138.5 s, `[100%] Built target camera_service`. Р•РґРёРЅСЃС‚РІРµРЅРЅРѕРµ РїСЂРµРґСѓРїСЂРµР¶РґРµРЅРёРµ вЂ” pre-existing `tests/laptop/gate_publisher_test.cpp:48:74: warning: missing initializer for member 'camera_cpp::laptop::GateColorOut::lab' [-Wmissing-field-initializers]`; СЌС‚РѕС‚ С„Р°Р№Р» M1 РЅРµ РјРµРЅСЏР»СЃСЏ.
+- Targeted: `100% tests passed out of 2` вЂ” `#26 status_panel_client` 0.02 s, `#31 opencv_app` 0.74 s; total 0.77 s; ctest exit 0.
 - Full: 35 tests, 34 passed, 1 failed (`97% tests passed, 1 tests failed out of 35`); total 19.29 s; ctest exit 8.
 
-**Pre-existing failure (не M1)**
+**Pre-existing failure (РЅРµ M1)**
 
-`#19 tracking` — `Exit code 0xc0000409`, `check failed: field_diag.valid at line 177` в `tests/vision/tracking_test.cpp:177` на OpenCV 5.0.0. Baseline 35/34/1 совпадает с этим прогоном 35/34/1; новых падений нет, дефект не исправлялся и не маскировался, к M1 не относится.
+`#19 tracking` вЂ” `Exit code 0xc0000409`, `check failed: field_diag.valid at line 177` РІ `tests/vision/tracking_test.cpp:177` РЅР° OpenCV 5.0.0. Baseline 35/34/1 СЃРѕРІРїР°РґР°РµС‚ СЃ СЌС‚РёРј РїСЂРѕРіРѕРЅРѕРј 35/34/1; РЅРѕРІС‹С… РїР°РґРµРЅРёР№ РЅРµС‚, РґРµС„РµРєС‚ РЅРµ РёСЃРїСЂР°РІР»СЏР»СЃСЏ Рё РЅРµ РјР°СЃРєРёСЂРѕРІР°Р»СЃСЏ, Рє M1 РЅРµ РѕС‚РЅРѕСЃРёС‚СЃСЏ.
 
-**Гейты**
+**Р“РµР№С‚С‹**
 
 - [x] Targeted `status_panel_client` + `opencv_app` passed.
-- [x] Full applicable CTest совпадает с baseline 35/34/1, единственное падение — pre-existing `tracking`.
-- [x] Independent whole-branch review — APPROVED после I-1 fix и scoped re-review; 7 Minors отложены.
-- [x] `No Pi/SSH/network/camera/robot actions`; этот прогон Task 4 не использовал git/коммиты и не запускал субагентов.
-- [ ] `Pi/WINDOWS RUNTIME: UNVERIFIED` — Windows UI runtime (`camera_ui.exe`) не запускался; Pi build/runtime не выполнялись.
+- [x] Full applicable CTest СЃРѕРІРїР°РґР°РµС‚ СЃ baseline 35/34/1, РµРґРёРЅСЃС‚РІРµРЅРЅРѕРµ РїР°РґРµРЅРёРµ вЂ” pre-existing `tracking`.
+- [x] Independent whole-branch review вЂ” APPROVED РїРѕСЃР»Рµ I-1 fix Рё scoped re-review; 7 Minors РѕС‚Р»РѕР¶РµРЅС‹.
+- [x] `No Pi/SSH/network/camera/robot actions`; СЌС‚РѕС‚ РїСЂРѕРіРѕРЅ Task 4 РЅРµ РёСЃРїРѕР»СЊР·РѕРІР°Р» git/РєРѕРјРјРёС‚С‹ Рё РЅРµ Р·Р°РїСѓСЃРєР°Р» СЃСѓР±Р°РіРµРЅС‚РѕРІ.
+- [ ] `Pi/WINDOWS RUNTIME: UNVERIFIED` вЂ” Windows UI runtime (`camera_ui.exe`) РЅРµ Р·Р°РїСѓСЃРєР°Р»СЃСЏ; Pi build/runtime РЅРµ РІС‹РїРѕР»РЅСЏР»РёСЃСЊ.
 - [ ] `clang-tidy/ASan/UBSan: NOT RUN`.
-- [ ] 24+ FPS не измерялся и не доказан.
+- [ ] 24+ FPS РЅРµ РёР·РјРµСЂСЏР»СЃСЏ Рё РЅРµ РґРѕРєР°Р·Р°РЅ.
 
-Verification details: `docs/VERIFICATION.md` (секция M1 `vision-source-contract` — 2026-11-24).
+Verification details: `docs/VERIFICATION.md` (СЃРµРєС†РёСЏ M1 `vision-source-contract` вЂ” 2026-11-24).
+
+## M2 `field-roi` вЂ” histogram contract, diagnostics and fail-closed input вЂ” 2026-11-26
+
+**Spec:** `docs/superpowers/specs/2026-11-25-m2-field-roi.md` вЂ” APPROVED 2026-11-26, SHA-256 `A33D1E103D3D3E79B120C0E27871C88903A8CD20F9A1F5846ED5C6B4B135D58E` (РїСЂРѕРІРµСЂРµРЅ РїРµСЂРµРґ СЂРµР°Р»РёР·Р°С†РёРµР№).
+**Plan:** `docs/superpowers/plans/2026-11-23-field-region-and-fragment-preservation.md`, M2 addendum; РїРѕР»СЊР·РѕРІР°С‚РµР»СЊ РѕРґРѕР±СЂРёР» РїР»Р°РЅ Рё РІС‹Р±СЂР°Р» native/inline РёСЃРїРѕР»РЅРµРЅРёРµ 2026-11-26.
+
+- [x] `src/vision/lab_histogram.hpp/.cpp`: layout-РЅРµР·Р°РІРёСЃРёРјРѕРµ С‡С‚РµРЅРёРµ РіРёСЃС‚РѕРіСЂР°РјРјС‹ (Р»РёРЅРµР№РЅС‹Р№ РёРЅРґРµРєСЃ), РѕС‚РґРµР»СЊРЅС‹Р№ `contract_valid` РѕС‚ РЅРѕРјРµСЂР° Р±РёРЅР°. OpenCV 5.0.0 РІРѕР·РІСЂР°С‰Р°РµС‚ `dims=1`, `1Г—256`, `CV_32F`; РІР°Р»РёРґРЅС‹ 1D Рё 2D single-row/single-column 256-bin continuous `CV_32F`.
+- [x] `src/vision/tracking.cpp`: A/B СЂРµР¶РёРјС‹ РёСЃРїРѕР»СЊР·СѓСЋС‚ seam; `field_surface_histogram_invalid` РѕС‚Р»РёС‡Р°РµС‚СЃСЏ РѕС‚ РІР°Р»РёРґРЅРѕР№ РїСѓСЃС‚РѕР№ РіРёСЃС‚РѕРіСЂР°РјРјС‹ `field_surface_not_found`.
+- [x] `FieldRegionDiagnostics`: `candidate_pixels`, `processing_width`, `processing_height`, `color_order`; Р·Р°РїРѕР»РЅСЏСЋС‚СЃСЏ РЅР° processing-СЂР°Р·СЂРµС€РµРЅРёРё.
+- [x] Invalid input (`nullptr`/РїСѓСЃС‚РѕР№/РЅРµ 3-РєР°РЅР°Р»СЊРЅС‹Р№) РґР°С‘С‚ `invalid_input`, РѕС‡РёС‰Р°РµС‚ field-РјР°СЃРєРё Рё gate state РґРѕ early return. `enabled=false` РґР°С‘С‚ `valid=true`, `reason="disabled"`, РјР°СЃРєРё РїРѕР»СЏ РѕС‡РёС‰РµРЅС‹.
+- [x] `reset_gate_state()` РІС‹РЅРµСЃРµРЅ РёР· РїРѕРІС‚РѕСЂР° РІ С†РёРєР»Рµ: stability/distance/last position/bbox/dist СЃР±СЂР°СЃС‹РІР°СЋС‚СЃСЏ, raw/filtered/component masks РѕСЃРІРѕР±РѕР¶РґР°СЋС‚СЃСЏ, component buffers РѕС‡РёС‰Р°СЋС‚СЃСЏ.
+- [x] Pi JSON: РѕРїС†РёРѕРЅР°Р»СЊРЅС‹Рµ `candidate_pixels`, `processing_width`, `processing_height`, `color_order`; M1-РїР°СЂСЃРµСЂ С‡РёС‚Р°РµС‚ РёС… РєР°Рє `nullopt` РїСЂРё РѕС‚СЃСѓС‚СЃС‚РІРёРё/РЅРµРІРµСЂРЅРѕРј С‚РёРїРµ/РІС‹С…РѕРґРµ Р·Р° РґРёР°РїР°Р·РѕРЅ, РЅРµ РёРЅРІР°Р»РёРґРёСЂСѓСЏ СЃС‚Р°С‚СѓСЃ.
+- [x] Tests: РЅРѕРІС‹Р№ `lab_histogram`; СѓСЃРёР»РµРЅРЅС‹Р№ T1; invalid input, stale-state, coverage bounds, engine-level `field_surface_histogram_invalid`, С‚СЂРё СЂРµР°Р»СЊРЅС‹С… JPEG, BGR/RGB parity, 90В°+720Г—1280, gain/channel envelope, Pi JSON new/old/wrong-type.
+- [x] Host build (Windows 10 19045, MSYS2 UCRT64, GCC 16.2.0, CMake/CTest 4.5.1, OpenCV 5.0.0, Release): all targets, РІРєР»СЋС‡Р°СЏ `camera_service` Рё `camera_ui`.
+- [x] Targeted `tracking|lab_histogram|status_panel_client`: 3/3 passed. Full CTest: 38/38 passed. `python tools/evaluate_field_region_samples.py --json`: `passed: true`.
+- [x] РР·РІРµСЃС‚РЅС‹Р№ RED `tracking` (`field_diag.valid`, line 177) СЃС‚Р°Р» GREEN РЅР° РїСЂРѕРІРµСЂРµРЅРЅРѕР№ host-СЃР±РѕСЂРєРµ.
+- [x] Ruling: СѓСЃС‚Р°СЂРµРІС€Р°СЏ РїСЂРѕРІРµСЂРєР° `mask(160,80)!=0` Р·Р°РјРµРЅРµРЅР° РЅР° `mask(160,100)!=0`, РїРѕС‚РѕРјСѓ С‡С‚Рѕ 24 px band РѕСЃС‚Р°РІР»СЏРµС‚ РѕС‚РІРµСЂСЃС‚РёРµ РІ С†РµРЅС‚СЂРµ 58Г—72 РІРѕСЂРѕС‚; СЃРѕС…СЂР°РЅРµРЅРёРµ РєРѕРјРїРѕРЅРµРЅС‚Р° РїСЂРѕРІРµСЂСЏРµС‚СЃСЏ РїРµСЂРµСЃРµС‡РµРЅРёРµРј С„СЂР°РіРјРµРЅС‚Р° СЃ РїРѕР»РЅС‹РјРё РІРѕСЂРѕС‚Р°РјРё Рё РѕС‚СЃСѓС‚СЃС‚РІРёРµРј РїРµСЂРµСЃРµС‡РµРЅРёСЏ СЃ РґРёСЃС‚СЂР°РєС‚РѕСЂРѕРј. Ruling: `read_optional_int` С‚РµРїРµСЂСЊ РѕС‚РІРµСЂРіР°РµС‚ unsigned-Р·РЅР°С‡РµРЅРёСЏ РЅРёР¶Рµ РїРѕР»РѕР¶РёС‚РµР»СЊРЅРѕРіРѕ `min_value` (РЅР°С€С‘Р» С‚РµСЃС‚ `processing_height=0`).
+- [ ] Pi build (`pi-release`) Рё Pi runtime РЅРµ РІС‹РїРѕР»РЅСЏР»РёСЃСЊ; OpenCV 4.10 РїРѕРІРµРґРµРЅРёРµ РѕСЃС‚Р°С‘С‚СЃСЏ РіРёРїРѕС‚РµР·РѕР№. `Pi RUNTIME: UNVERIFIED`.
+- [ ] Windows UI runtime (`camera_ui.exe`) РЅРµ Р·Р°РїСѓСЃРєР°Р»СЃСЏ. `WINDOWS RUNTIME: UNVERIFIED`.
+- [ ] FPS/Р»Р°С‚РµРЅС‚РЅРѕСЃС‚СЊ/thermal, ASan/UBSan/clang-tidy Рё РїСЂРёС‘РјРѕС‡РЅС‹Р№ РґР°С‚Р°СЃРµС‚ В§16 вЂ” РЅРµ РІС‹РїРѕР»РЅСЏР»РёСЃСЊ.
+- [x] РќРµР·Р°РІРёСЃРёРјС‹Р№ review РІС‹РїРѕР»РЅРµРЅ (code-reviewer, 2026-11-26): 0 Critical, 1 Important (engine-level T11) вЂ” РёСЃРїСЂР°РІР»РµРЅ С‚РµСЃС‚РѕРј СЃ mutation REDв†’GREEN; 6 Minor: 2 (С„РѕСЂРјСѓР»РёСЂРѕРІРєР° bbox, СЃС‚Р°С‚СѓСЃ РїР»Р°РЅР°) РёСЃРїСЂР°РІР»РµРЅС‹, 4 РѕС‚Р»РѕР¶РµРЅС‹ РІ ledger.
+- [x] Pi/SSH/network/camera/V4L2/service/serial/robot/firmware РґРµР№СЃС‚РІРёР№ РЅРµ Р±С‹Р»Рѕ; git РЅРµ РёРЅРёС†РёР°Р»РёР·РёСЂРѕРІР°Р»СЃСЏ, РєРѕРјРјРёС‚РѕРІ РЅРµС‚.
+
+Verification details: `docs/VERIFICATION.md` (СЃРµРєС†РёСЏ M2 `field-roi` вЂ” 2026-11-26).
+
+## РЁРёСЂРёРЅР° РІРѕСЂРѕС‚ 60 СЃРј Рё СЂРµС€РµРЅРёРµ РїРѕ РїРѕР·Рµ РґР»СЏ M7 вЂ” 2026-11-26
+
+**РџСЂСЏРјРѕРµ СѓРєР°Р·Р°РЅРёРµ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ 2026-11-26:** РїРѕР·Р° СЂРѕР±РѕС‚Р° РґР»СЏ M7 СЃС‡РёС‚Р°РµС‚СЃСЏ РЅР° Pi (РЅРµ РІ Windows UI); С€РёСЂРёРЅР° РІРѕСЂРѕС‚ вЂ” 60 СЃРј РІРµР·РґРµ. РЈС‚РѕС‡РЅРµРЅРёРµ 2026-11-26: СЌРЅРєРѕРґРµСЂС‹ РєРѕР»С‘СЃ Рё РіРёСЂРѕСЃРєРѕРї РїРѕРґРєР»СЋС‡Р°СЋС‚СЃСЏ Рє Pi, РїРѕСЌС‚РѕРјСѓ С‚РёРєРё Рё IMU С‡РёС‚Р°СЋС‚СЃСЏ Р»РѕРєР°Р»СЊРЅРѕ; РЅРѕРІРѕРµ UART-СЃРѕРѕР±С‰РµРЅРёРµ СЃ С‚РёРєР°РјРё РЅРµ С‚СЂРµР±СѓРµС‚СЃСЏ.
+
+- [x] `src/vision/distance.hpp`: `kOfficialGateWidthCm = 60.0F` вЂ” РµРґРёРЅСЃС‚РІРµРЅРЅС‹Р№ РёСЃС‚РѕС‡РЅРёРє Р·РЅР°С‡РµРЅРёСЏ; default-РїР°СЂР°РјРµС‚СЂ `DistanceEstimator` С‚РµРїРµСЂСЊ 60 СЃРј РІРјРµСЃС‚Рѕ 45. РўРµРј Р¶Рµ С…РµР»РїРµСЂРѕРј РґРѕР±Р°РІР»РµРЅР° С€РёСЂРёРЅР° РїРѕ СЃР»РѕС‚Сѓ: `object_width_cm(slot)` вЂ” G1/G2 60 СЃРј, G3 (`kBallDiameterCm = 4.2F`) 42 РјРј.
+- [x] `src/vision/tracking.cpp:326`: Р»РѕРєР°Р»СЊРЅР°СЏ `gate_width_cm = 45.0F` Р·Р°РјРµРЅРµРЅР° РЅР° `object_width_cm(slot)`; РґР»СЏ G1/G2 С„Р°РєС‚РёС‡РµСЃРєРё 60 СЃРј, РґР»СЏ G3 вЂ” 4.2 СЃРј.
+- [x] `src/common/field_map.hpp`: РґРµС„РѕР»С‚ `FieldMap(..., gate_width_cm)` 450 в†’ 600 (РјРј). РџР°СЂР°РјРµС‚СЂС‹ РєРѕРЅСЃС‚СЂСѓРєС‚РѕСЂР° РЅРµ РёСЃРїРѕР»СЊР·СѓСЋС‚СЃСЏ (`FieldMap::FieldMap(float, float, float)` РёС… РёРіРЅРѕСЂРёСЂСѓРµС‚), РїСЂР°РІРєР° С‚РѕР»СЊРєРѕ РґР»СЏ СЃРѕРіР»Р°СЃРѕРІР°РЅРЅРѕСЃС‚Рё РµРґРёРЅРёС†.
+- [x] `tests/vision/distance_test.cpp`: РІС…РѕРґС‹ 45.0F Р·Р°РјРµРЅРµРЅС‹ РЅР° `kOfficialGateWidthCm`; РґРѕР±Р°РІР»РµРЅС‹ РїСЂРѕРІРµСЂРєРё sentinel `-1` (С€РёСЂРёРЅР° РёР· РєРѕРЅСЃС‚СЂСѓРєС‚РѕСЂР° = 60 СЃРј) Рё РјР°РїРїРёРЅРіР° `object_width_cm(0/1)=60`, `object_width_cm(2)=4.2`.
+- [x] Host build (Windows, MSYS2 UCRT64, GCC 16.2.0, CMake/CTest 4.5.1, build dir `...\Temp\opencode\robofootball-host-build-ucrt-m1`): РґРІР° РёРЅРєСЂРµРјРµРЅС‚Р°Р»СЊРЅС‹С… РїСЂРѕРіРѕРЅР°, exit 0, РІСЃРµ С†РµР»Рё РІРєР»СЋС‡Р°СЏ `camera_service` Рё `camera_ui`. Targeted `distance|tracking`: 2/2 passed; full CTest РїРѕСЃР»Рµ РѕР±РѕРёС… РёР·РјРµРЅРµРЅРёР№: **38/38 passed**, РєР°Рє baseline M2 вЂ” РЅРѕРІС‹С… РїР°РґРµРЅРёР№ РЅРµС‚.
+- [ ] Pi build (`pi-release`) Рё Pi runtime РЅРµ РІС‹РїРѕР»РЅСЏР»РёСЃСЊ. `PI RUNTIME: UNVERIFIED`.
+- [ ] Windows UI runtime РЅРµ Р·Р°РїСѓСЃРєР°Р»СЃСЏ. `WINDOWS RUNTIME: UNVERIFIED`.
+- Р­С„С„РµРєС‚ РјР°СЃС€С‚Р°Р±Р°: РїСЂРё 60 СЃРј `dist_cm` РІРѕСЂРѕС‚ РґР»СЏ С‚РµС… Р¶Рµ РїРёРєСЃРµР»СЊРЅС‹С… СЂР°РґРёСѓСЃРѕРІ РІС‹СЂР°СЃС‚Р°РµС‚ РІ 60/45 = 1.333Г—; РґР»СЏ G3 РїСЂРё 4.2 СЃРј вЂ” РїР°РґР°РµС‚ РІ 45/4.2 в‰€ 10.7Г— РѕС‚РЅРѕСЃРёС‚РµР»СЊРЅРѕ РїСЂРµР¶РЅРёС… Р·РЅР°С‡РµРЅРёР№. РџСЂРѕРІРµСЂРµРЅРѕ С‚РѕР»СЊРєРѕ Р°СЂРёС„РјРµС‚РёРєРѕР№, РЅР° Р¶РµР»РµР·Рµ РЅРµС‚.
+- РћРіСЂР°РЅРёС‡РµРЅРёРµ РјРѕРґРµР»Рё: `radius` вЂ” РїРѕР»РѕРІРёРЅР° РґРёР°РіРѕРЅР°Р»Рё bbox (`gate_cluster.cpp:328`), С„РѕСЂРјСѓР»Р° `widthВ·(frame_width/ПЂ)/r` РЅРµ РѕС‚РєР°Р»РёР±СЂРѕРІР°РЅР° Рё РЅРµ РјРµС‚СЂРёС‡РµСЃРєР°СЏ РґР»СЏ РІРЅРµРѕСЃРµРІРѕРіРѕ fisheye. Р”РёСЃС‚Р°РЅС†РёСЏ РґРѕ РјСЏС‡Р° СЃ 4.2 СЃРј СЃС‚Р°РЅРµС‚ РїСЂР°РІРґРѕРїРѕРґРѕР±РЅРµРµ РїРѕ РјР°СЃС€С‚Р°Р±Сѓ, РЅРѕ РЅРµ СЃС‚Р°РЅРµС‚ С‚РѕС‡РЅРѕР№; РјРµС‚СЂРёРєР° вЂ” Р·Р°РґР°С‡Р° 7A/ray-LUT.
+- Р РµС€РµРЅРёРµ РїРѕ M7 (РїРѕР·Р° РЅР° Pi) РІРЅРµСЃРµРЅРѕ РІ СЂР°Р·РґРµР» `Future work` в†’ M7 `field-radar-view`.
+
+
+## M3 gate-calibration-safety вЂ” 2026-11-27
+
+- Implemented Tasks 1вЂ“7: transactional GateStore backup/UNDO; robust gate sampling; preview selection mapping; gate status formatter; publisher bool results; Pi listener whole-batch transactional commit; camera_ui target/selection/safe G1-G2 SAVE, LAB/R/В±/reset/role/UNDO/Pub status.
+- Host: build `camera_ui camera_laptop_app` passed; targeted `gate_store`, `gate_sampling`, `preview_support`, `gate_status`, `gate_publisher`, `color_listener`, `opencv_app` passed; full CTest 41/41.
+- Windows UI runtime: UNVERIFIED. Pi build/runtime: UNVERIFIED. Hardware camera: UNVERIFIED. 24+ FPS: not proven.
+- No `saved_gates.json` or `saved_gates.json.bak` user calibration was created or overwritten.
+### M3 review fixes пїЅ 2026-11-27
+- Independent review: C1 and I1-I11 fixed; regression tests added for source/reset/refusal/empty-frame/Pi narrowing/raw role/undo/status.
+- Host build camera_ui + camera_laptop_app: passed. Targeted opencv_app/gate_status/color_listener: 3/3. Full CTest: 41/41.
+- Deferred minors: dead private calibrate_lab; CAM SET bool status; first-save detail wording; exact raw role-key normalization; empty-batch publisher/listener contract.
+- Windows UI runtime, Pi build/runtime, camera/hardware and 24+ FPS remain unverified.
+
+### M3 review test coverage note - 2026-11-27
+
+Implemented review fixes C1 + I1-I11 in one pass. Added regression tests for reset/role/undo write failures, undo corrupt backup, refused-after-success, empty frame, raw malformed role preservation, status metrics, and Pi unsigned id/rgb. Remaining untested gaps: C1 source-change invalidation (no public connect seam), prepopulated Pi listener rejection, GateStore existing-backup live-failure rollback, and adjust_lab(0) R path. Host build and full CTest 41/41 passed; Windows UI/Pi/hardware/24+ FPS remain unverified. No saved_gates user files touched.
+
+
+### M3 Windows UI manual validation - 2026-11-27
+User confirmed the Windows UI manual validation works exactly as described; PAU logs PAUSED/RESUMED. T20 Windows UI manual checklist passed.
+Pi build/runtime, hardware camera and 24+ FPS remain unverified. Manual run used temp working dir; real saved_gates.json user data untouched.
+
+## M4 pi-performance-telemetry вЂ” 2026-11-28
+
+- Spec APPROVED: `docs/superpowers/specs/2026-11-25-m4-pi-performance-telemetry.md`, SHA-256 `1896FFF7F1F0D817BB3633325E9BA99F11CA426A6613A8462A5DEC3D9B137218`.
+- Plan: `docs/superpowers/plans/2026-11-28-m4-pi-performance-telemetry.md`.
+- Implemented `src/pi_camera/performance_metrics.{hpp,cpp}`; `service_main.cpp` now feeds `PerformanceMetrics` and `PerformanceReporter`; `performance` JSON is additive with unavailable values omitted; `--no-perf-line` added; legacy root `fps` unchanged.
+- Tests: new `tests/pi_camera/performance_metrics_test.cpp` (12 scenarios); `pi_zmq_loopback` extended with `performance` keys, second-frame `fps_now`, terminal-line cadence and a 1-frame exit-0 run; parser fixture includes the new keys.
+- Host (Windows, MSYS2 UCRT64, GCC 16.2.0, CMake/CTest 4.4.4): build passed; targeted `capture_config|downscale_reuse|status_builder|performance_metrics|pi_zmq_loopback|status_panel_client` 6/6 passed; full CTest 42/42 (26.60 s first full run, 28.68 s final re-run).
+- `PI BUILD: UNVERIFIED`; `PI RUNTIME: UNVERIFIED`; hardware camera, thermal, sustained FPS and 24+ FPS not measured. No Pi/network/runtime actions; user config files untouched.
+
+### M4 review fix pass - 2026-11-28
+
+- Independent review: 0 Critical, 3 Important, 8 Minor. I1 `--no-perf-line` covered by a 40-frame loopback run with zero `PI fps now=` lines; I2 host wire asserts no `cpu_percent`/`rss_mb` and line contains `cpu=n/a rss=n/a`; I3 p1 recompute cached to at most 1 Hz (spec В§4.1 allows), unit test 13 added.
+- Host: build passed; targeted `performance_metrics|pi_zmq_loopback` passed; full CTest 42/42 in 29.71 s.
+- Deferred minors: resource age without values, hard-coded line bound, cycle/publish invariant, non-finite dt, test-state counters, legacy fps/fallback wire asserts, dead `started_`.
+- Spec В§10.2 before/after host measurement not performed (no pre-M4 baseline); Pi profile remains open. Pi build/runtime, hardware, thermal, 24+ FPS: UNVERIFIED.
+
+## M5 windows-ui-observability - 2026-11-28
+
+- Spec APPROVED: `docs/superpowers/specs/2026-11-25-m5-windows-ui-observability.md`, SHA-256 `0D04320106100ACF7BD9BAF075B243D273FA910D017989949906912CD8C5028B`.
+- Plan: `docs/superpowers/plans/2026-11-28-m5-windows-ui-observability.md`.
+- Implemented Tasks 1-7: M4 fields in `status_panel_client`; new `ui_status` and `opencv_ui_layout`; PC UI NOW/AVG; dense PI/PC panels; fixed 1280x720 canvas with letterbox and mouse mapping; `WINDOW_NORMAL | WINDOW_KEEPRATIO`; INFO Status help in ASCII.
+- Fix: main window view size now comes from Win32 `GetClientRect`; Qt `getWindowImageRect` returned a logical/short rect and left the canvas half-size.
+- Fix: CAM SET buttons/status moved up; the status line was clipped by the HighGUI toolbar/status bar.
+- Host: build passed; full CTest 42/42 (27.35 s). Windows `camera_ui.exe` screenshots inspected at 1280x720, 1024x576, 1600x900: no-source `PI: UNAVAILABLE`, `PC UI NOW/AVG N/A`; invalid source gives one wrapped log entry and a fully visible error; CAM SET shows all 8 controls, buttons and status; INFO Status tab is ASCII.
+- Windows manual checklist not fully signed off; Pi build/runtime, hardware camera, thermal and 24+ FPS remain UNVERIFIED. No Pi/network actions; `saved_gates.json` untouched.
+- Follow-up fix: bottom LAB sliders were drawn as min/max overlaid on one row. Split into two rows (min above max per channel), moved `LAB (saved)`/`LAB (not calibrated)` legend beside the buttons. Added `bottom_slider_rects()` layout test (no overlaps, within 1280x720). Host build passed; full CTest 42/42 (31.34 s); screenshots at 1280x720/1024x576/1600x900 with saved gates show both rows separated and readable.
+

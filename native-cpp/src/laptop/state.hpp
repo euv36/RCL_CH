@@ -4,6 +4,7 @@
 #include <string>
 
 #include "cam_settings_panel.hpp"
+#include "gate_status.hpp"
 #include "radar_panel.hpp"
 
 namespace camera_cpp::laptop {
@@ -14,7 +15,7 @@ struct AppState {
 
     AppState();
 
-    std::string camera_source_text = "192.168.1.50";
+    std::string camera_source_text = "10.90.163.51";
     char source_buffer[512]{};
     bool input_active = false;
     SourceKind source_kind = SourceKind::None;
@@ -47,6 +48,7 @@ struct AppState {
     }};
     std::array<RadarGate, 3> radar_gates;
     std::string gate_save_status;
+    GateUiStatus gate_ui;
 
     // Field binding / position preset.
     std::string bind_field_status;

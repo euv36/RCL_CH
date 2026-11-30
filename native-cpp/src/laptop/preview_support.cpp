@@ -56,4 +56,35 @@ bool preview_point_to_image(const PreviewRect& fitted, int rel_x, int rel_y,
     return true;
 }
 
+SelectionResult map_preview_selection(const PreviewRect& fitted, cv::Point start,
+                                       cv::Point end, int image_w, int image_h) {
+    SelectionResult result;
+    if (image_w <= 0 || image_h <= 0) {
+        result.reason = "empty";
+        return result;
+    }
+    int start_x = 0;
+    int start_y = 0;
+    int end_x = 0;
+    int end_y = 0;
+    if (!preview_point_to_image(fitted, start.x, start.y, image_w, image_h, start_x, start_y) ||
+        !preview_point_to_image(fitted, end.x, end.y, image_w, image_h, end_x, end_y)) {
+        result.reason = "outside_preview";
+        return result;
+    }
+    const int left = std::min(start_x, end_x);
+    const int top = std::min(start_y, end_y);
+    const int right = std::max(start_x, end_x);
+    const int bottom = std::max(start_y, end_y);
+    cv::Rect rect{left, top, right - left + 1, bottom - top + 1};
+    rect &= cv::Rect{0, 0, image_w, image_h};
+    if (rect.width <= 0 || rect.height <= 0) {
+        result.reason = "empty";
+        return result;
+    }
+    result.ok = true;
+    result.rect = rect;
+    return result;
+}
+
 } // namespace camera_cpp::laptop

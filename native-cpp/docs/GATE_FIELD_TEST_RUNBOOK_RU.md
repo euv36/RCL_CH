@@ -63,7 +63,7 @@ Test-Path .\projects\native-cpp\CMakeLists.txt
 $SRC_TAR = Join-Path $env:TEMP "robotfootball-native-cpp-gate-test.tar.gz"
 tar.exe -czf $SRC_TAR `
   --exclude='build' --exclude='build-*' --exclude='local' --exclude='.git' `
-  --exclude='saved_gates.json' --exclude='imgui.ini' `
+  --exclude='saved_gates.json' --exclude='saved_gates.json.bak' --exclude='imgui.ini' `
   --exclude='camera_settings.json' --exclude='field_map.json' --exclude='distance_calib.json' `
   -C .\projects native-cpp
 scp $SRC_TAR "${PI_USER}@${PI_IP}:/tmp/robotfootball-native-cpp-gate-test.tar.gz"
@@ -203,3 +203,12 @@ G1/G2 не назначаются по синему/жёлтому цвету и
 - Не меняй постоянный systemd service и runtime camera settings; сборка и запуск идут из `/tmp/robotfootball_gate_test`.
 - Не меняй CAM SET/exposure/gain в этом первом тесте.
 - Если Pi сборка не прошла, не запускай старый binary как будто он содержит этот код.
+
+## M3: безопасная калибровка G1/G2 — 2026-11-27
+
+1. Перед калибровкой проверьте, что `TARGET Gx` совпадает с физическими воротами. G1/G2 не назначаются по цвету или стороне кадра; G3 — мяч, его не трогаем.
+2. Выделите прямоугольник внутри левого preview по однородной внутренней области ворот. Минимум 8x8 px и 64 px. В статусе смотрите `valid/total`, RGB и Lab; при `REFUSED` увеличьте или уточните область.
+3. Нажмите `SAVE Gx` при том же TARGET. Успех — `LOCAL SAVED`; ошибка — `LOCAL SAVE FAILED`, старый конфиг сохранён, на Pi ничего не ушло.
+4. Перед записью создаётся `saved_gates.json.bak`. `UNDO` или `U` восстанавливает только целевые G1/G2 и работает после перезапуска. `.bak` — пользовательские данные: исключайте его из архивов, при deploy копируйте вместе с `saved_gates.json`.
+5. `SENT TO PI; CONFIRMATION UNAVAILABLE` означает только отправку PUB, не подтверждение сохранения на Pi. ACK нет.
+6. Битый `saved_gates.json` — READ-ONLY; исправьте или переименуйте файл вручную. Отсутствующий файл — пустой конфиг, первая запись разрешена.

@@ -12,10 +12,10 @@ using camera_cpp::laptop::handle_source_backspace;
 using camera_cpp::laptop::parse_connect;
 
 int main() {
-    const ConnectRequest pi = parse_connect("192.168.1.50");
+    const ConnectRequest pi = parse_connect("10.90.163.51");
     CAMERA_TEST_CHECK(pi.valid());
     CAMERA_TEST_CHECK(pi.kind == AppState::SourceKind::Pi);
-    CAMERA_TEST_CHECK(pi.host == "192.168.1.50");
+    CAMERA_TEST_CHECK(pi.host == "10.90.163.51");
     CAMERA_TEST_CHECK(pi.port == 5555);
     CAMERA_TEST_CHECK(pi.error.empty());
 
@@ -52,10 +52,10 @@ int main() {
     CAMERA_TEST_CHECK(!invalid_port.error.empty());
 
     AppState state;
-    CAMERA_TEST_CHECK(state.camera_source_text == "192.168.1.50");
+    CAMERA_TEST_CHECK(state.camera_source_text == "10.90.163.51");
     apply_connect(state, pi);
     CAMERA_TEST_CHECK(state.source_kind == AppState::SourceKind::Pi);
-    CAMERA_TEST_CHECK(state.pi_host == "192.168.1.50");
+    CAMERA_TEST_CHECK(state.pi_host == "10.90.163.51");
     CAMERA_TEST_CHECK(state.pi_port == 5555);
     CAMERA_TEST_CHECK(state.connect_error.empty());
 

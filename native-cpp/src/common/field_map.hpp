@@ -31,7 +31,7 @@ struct EstimatedDirection {
 
 class FieldMap {
 public:
-    FieldMap(float field_width_cm = 4500.0F, float gate_width_cm = 450.0F, float gate_height_cm = 200.0F);
+    FieldMap(float field_width_cm = 4500.0F, float gate_width_cm = 600.0F, float gate_height_cm = 200.0F);
 
     bool load(const std::string& path);
 

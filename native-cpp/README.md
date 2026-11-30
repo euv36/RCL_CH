@@ -88,3 +88,5 @@ records until Ctrl+C. For raw 1920x1080 capture, record directly from the Pi
 camera instead; that bypasses `camera_service`.
 
 User calibration files are not part of source archives. Keep `saved_gates.json` separately and copy it to the Windows project root if the desktop UI should start with the same saved gate thresholds as the Pi.
+
+M3 (2026-11-27): `saved_gates.json.bak` is user data; exclude it from update/source archives and copy it with `saved_gates.json` when present.

@@ -26,12 +26,12 @@ int main() {
     CAMERA_TEST_CHECK(sanitize_clipboard_bytes("192.168.0.199") == "192.168.0.199");
     CAMERA_TEST_CHECK(sanitize_clipboard_bytes("Привет") == "Привет");
 
-    const std::string broad_without_bom = utf16le("192.168.1.50");
-    CAMERA_TEST_CHECK(sanitize_clipboard_bytes(broad_without_bom) == "192.168.1.50");
+    const std::string broad_without_bom = utf16le("10.132.122.51");
+    CAMERA_TEST_CHECK(sanitize_clipboard_bytes(broad_without_bom) == "10.132.122.51");
 
     std::string broad_with_bom("\xFF\xFE", 2);
     broad_with_bom += broad_without_bom;
-    CAMERA_TEST_CHECK(sanitize_clipboard_bytes(broad_with_bom) == "192.168.1.50");
+    CAMERA_TEST_CHECK(sanitize_clipboard_bytes(broad_with_bom) == "10.132.122.51");
 
     std::string with_controls = "10.0.0.1";
     with_controls.push_back('\0');

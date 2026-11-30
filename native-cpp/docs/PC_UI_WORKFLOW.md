@@ -19,7 +19,7 @@ and mouse event over SSH and is much slower than running the UI on Windows.
 
 The PC and Pi must be mutually reachable on the relevant network. Determine the
 Windows PC address from `ipconfig`; the value passed as `--laptop-ip` is the PC
-address, not the Pi address. The Pi SSH login banner showed `192.168.1.10` as
+address, not the Pi address. The Pi SSH login banner showed `10.90.163.120` as
 the connecting client, but confirm that address with `ipconfig` before using it.
 
 Start the service on Pi (replace the example PC address with the Windows PC's
@@ -29,7 +29,7 @@ actual reachable address):
 cd ~/camera_work/camera_pi4_package/camera_cpp
 ./build/src/camera_service \
   --device /dev/video0 \
-  --laptop-ip 192.168.1.10 \
+  --laptop-ip 10.90.163.120 \
   --no-serial
 ```
 
@@ -105,10 +105,10 @@ Run the application with the repository root as its working directory so
 `saved_gates.json` is loaded and saved there:
 
 ```powershell
-.\build-windows-release\src\camera_ui.exe --source=192.168.1.50
+.\build-windows-release\src\camera_ui.exe --source=10.90.163.51
 ```
 
-Replace `192.168.1.50` with the Pi address reachable from Windows. The app's
+Replace `10.90.163.51` with the Pi address reachable from Windows. The app's
 `CONNECT` action subscribes to Pi video on 5555. The UI sends gate calibration
 to 5557 and CAM SET to 5559. Gate messages include the six LAB bounds as well
 as RGB and role, so the Pi receives the thresholds actually configured in the
@@ -135,3 +135,14 @@ The three user-provided reference frames are in `tests/data/gate_field_samples/`
 The bundled `saved_gates.json` contains old LAB/RGB thresholds. Before the field test, use the UI: select TARGET G1, drag a rectangle over a solid interior area of its physical gate surface, release, press SAVE G1; repeat for the other physical goal with TARGET G2 and SAVE G2. Do not assign G1/G2 by blue/yellow or image side. Do not modify G3 (ball).
 
 Status diagnostics under the Pi JSON root: `field_region` (`valid`, `state`, `coverage`, `lab_a_mode`, `lab_b_mode`, `boundary_margin_px`); `vision_timing_ms`; `performance`; and under `gates.{1,2,3}` `fragments[]` and `fragment_count`. The legacy aggregate fields remain for compatibility.
+
+## M3 gate calibration safety — 2026-11-27
+
+- G1/G2 only. G3 is the ball; do not use G1/G2 safety changes to alter G3 detector, thresholds or values.
+- Press TARGET Gx, then drag a rectangle over a solid interior region in the left preview. SAVE Gx is refused unless TARGET matches and a valid selection exists. The old center 40x40 fallback is forbidden for G1/G2.
+- Selection must be at least 8x8 px and 64 px. The preview reports ROI, total/valid pixels, median/mean RGB and Lab range. A non-uniform or tiny region is refused; tighten the rectangle.
+- SAVE G1/G2 commits transactionally: local `saved_gates.json` is written atomically, the previous file is copied to `saved_gates.json.bak`, and the UI shows `LOCAL SAVED`. On failure it shows `LOCAL SAVE FAILED` and keeps the previous config; nothing is sent to Pi.
+- `UNDO` (button or U) restores only the target G1/G2 record from the one-level `.bak` and survives restart. Corrupt, missing or ambiguous backup is refused.
+- A corrupt/unreadable `saved_gates.json` is READ-ONLY; fix or rename it explicitly. Missing file is empty and first save is allowed.
+- `SENT TO PI; CONFIRMATION UNAVAILABLE` is not a Pi save confirmation. PUB has no ACK.
+- `saved_gates.json.bak` is user data: exclude it from source archives, but deploy it as user data when present. Do not include user calibrations in public archives.

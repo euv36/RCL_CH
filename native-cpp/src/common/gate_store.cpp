@@ -4,8 +4,11 @@
 #include <chrono>
 #include <cmath>
 #include <ctime>
+#include <fstream>
 #include <iomanip>
 #include <sstream>
+#include <system_error>
+#include <utility>
 
 #include "atomic_file.hpp"
 #include "json_config.hpp"
@@ -22,10 +25,6 @@ bool valid_gate_id(GateId id) {
 
 std::string gate_key(GateId id) {
     return std::to_string(static_cast<int>(id));
-}
-
-bool is_slot_key(const std::string& key) {
-    return key == "1" || key == "2" || key == "3";
 }
 
 bool valid_lab(const nlohmann::json& value, GateLab* out) {
@@ -85,18 +84,59 @@ std::string iso_local_timestamp() {
     return out.str();
 }
 
+void normalize_valid_slot(nlohmann::json& record) {
+    const auto role = record.find("role");
+    if (role == record.end() || !role->is_string()) {
+        record.erase("role");
+    } else {
+        const std::string value = role->get<std::string>();
+        if (value != "ours" && value != "opponent") {
+            record.erase("role"); // unset is an absent key
+        }
+    }
+
+    const auto lab = record.find("lab");
+    if (lab != record.end()) {
+        GateLab parsed{};
+        if (!valid_lab(*lab, &parsed)) {
+            record["lab"] = nullptr;
+        }
+    }
+}
+
+std::string invalid_report_error(const std::string& warning) {
+    return warning.empty() ? "saved_gates.json is not a readable version 1 config" : warning;
+}
+
 } // namespace
 
-// Загружает ворота из JSON; неизвестные ключи сохраняются в original_.
-// Это позволяет переживать запись конфига старой версией программы без потерь.
-bool GateStore::load(const std::string& path) {
+GateStore::GateStore(AtomicWriter writer) : writer_(std::move(writer)) {}
+
+GateLoadReport GateStore::load_checked(const std::filesystem::path& path) {
+    GateLoadReport report;
     path_ = path;
+    writable_ = false;
     root_ = nlohmann::json::object({{"version", kVersion}, {"gates", nlohmann::json::object()}});
+
+    std::error_code exists_error;
+    const bool exists = std::filesystem::exists(path_, exists_error);
+    if (exists_error) {
+        report.status = GateLoadStatus::Invalid;
+        report.error = "cannot stat saved_gates.json: " + exists_error.message();
+        return report;
+    }
+    if (!exists) {
+        report.status = GateLoadStatus::Missing;
+        writable_ = true;
+        return report;
+    }
 
     std::string warning;
     const auto loaded = read_json_file(path_, &warning);
     if (!loaded || !loaded->is_object()) {
-        return false;
+        report.status = GateLoadStatus::Invalid;
+        report.error = invalid_report_error(warning);
+        return report;
     }
 
     // Strict check: "1" as text, 1.0 and a missing version are all rejected.
@@ -104,42 +144,44 @@ bool GateStore::load(const std::string& path) {
     if (version == loaded->end() ||
         (!version->is_number_integer() && !version->is_number_unsigned()) ||
         version->get<long long>() != kVersion) {
-        return false;
+        report.status = GateLoadStatus::Invalid;
+        report.error = "saved_gates.json must have integer version 1";
+        return report;
     }
 
-    nlohmann::json gates = nlohmann::json::object();
-    const auto loaded_gates = loaded->find("gates");
-    if (loaded_gates != loaded->end() && loaded_gates->is_object()) {
-        for (auto it = loaded_gates->begin(); it != loaded_gates->end(); ++it) {
-            if (!is_slot_key(it.key()) || !parse_record(it.value())) {
-                continue; // only valid slots 1..3 are materialized
-            }
-
-            nlohmann::json record = it.value();
-            const auto role = record.find("role");
-            if (role == record.end() || !role->is_string()) {
-                record.erase("role");
-            } else {
-                const std::string value = role->get<std::string>();
-                if (value != "ours" && value != "opponent") {
-                    record.erase("role"); // unset is an absent key
-                }
-            }
-            const auto lab = record.find("lab");
-            if (lab != record.end()) {
-                GateLab parsed{};
-                if (!valid_lab(*lab, &parsed)) {
-                    record["lab"] = nullptr;
-                }
-            }
-            gates[it.key()] = std::move(record); // keep unknown fields verbatim
-        }
+    const auto gates = loaded->find("gates");
+    if (gates == loaded->end() || !gates->is_object()) {
+        report.status = GateLoadStatus::Invalid;
+        report.error = "saved_gates.json gates must be an object";
+        return report;
     }
 
-    root_ = *loaded; // keep unknown root-level keys verbatim
+    root_ = *loaded; // keep unknown root-level and gates keys verbatim
     root_["version"] = kVersion;
-    root_["gates"] = std::move(gates);
-    return true;
+
+    auto& loaded_gates = root_["gates"];
+    for (std::size_t index = 0; index < report.invalid_slots.size(); ++index) {
+        const std::string key = std::to_string(index + 1);
+        const auto slot = loaded_gates.find(key);
+        if (slot == loaded_gates.end()) {
+            continue;
+        }
+        if (!parse_record(*slot)) {
+            report.invalid_slots[index] = true; // keep the raw malformed slot
+            continue;
+        }
+        normalize_valid_slot(*slot);
+    }
+
+    report.status = GateLoadStatus::Ok;
+    writable_ = true;
+    return report;
+}
+
+// Загружает ворота из JSON; неизвестные ключи сохраняются.
+// Missing writable, Invalid read-only: corrupt files are never overwritten.
+bool GateStore::load(const std::string& path) {
+    return load_checked(path).status == GateLoadStatus::Ok;
 }
 
 std::optional<GateRecord> GateStore::parse_record(const nlohmann::json& gate) {
@@ -180,35 +222,320 @@ std::optional<GateRecord> GateStore::parse_record(const nlohmann::json& gate) {
     return record;
 }
 
-// Атомарно сохраняет ворота, сливая известные поля с неизвестными из original_.
-// Неизвестные ключи конфига не теряются при записи новой версии.
-bool GateStore::save_atomic() const {
+nlohmann::json GateStore::payload_from_root(const nlohmann::json& root) {
     nlohmann::json payload = nlohmann::json::object();
-    nlohmann::json gates = nlohmann::json::object();
-    const auto found = root_.find("gates");
-    if (found != root_.end() && found->is_object()) {
-        for (const auto key : {"1", "2", "3"}) {
-            const auto slot = found->find(key);
-            if (slot != found->end() && slot->is_object()) {
-                gates[key] = *slot;
+    if (root.is_object()) {
+        for (auto it = root.begin(); it != root.end(); ++it) {
+            if (it.key() != "version" && it.key() != "gates") {
+                payload[it.key()] = it.value();
+            }
+        }
+        const auto gates = root.find("gates");
+        if (gates != root.end() && gates->is_object()) {
+            payload["gates"] = *gates; // all gates keys, including unknown/raw slots
+        } else {
+            payload["gates"] = nlohmann::json::object();
+        }
+    } else {
+        payload["gates"] = nlohmann::json::object();
+    }
+    payload["version"] = kVersion;
+    return payload;
+}
+
+bool GateStore::write_text(const std::filesystem::path& path, std::string_view text,
+                           std::string* error) const {
+    if (writer_) {
+        return writer_(path, text, error);
+    }
+    return atomic_write_text(path, text, error);
+}
+
+// Compatibility write: no backup, no transaction. New code uses commit_records.
+bool GateStore::save_atomic() const {
+    if (!writable_) {
+        return false;
+    }
+    std::string error;
+    return write_text(path_, payload_from_root(root_).dump(2), &error);
+}
+
+bool GateStore::valid_record(const GateRecord& record, std::string* error) {
+    for (int component : record.rgb) {
+        if (component < 0 || component > 255) {
+            if (error) *error = "rgb component outside 0..255";
+            return false;
+        }
+    }
+    if (record.lab) {
+        for (std::size_t index = 0; index < record.lab->size(); ++index) {
+            const int value = (*record.lab)[index];
+            const int low = index < 2 ? 0 : -128;
+            const int high = index < 2 ? 100 : 127;
+            if (value < low || value > high) {
+                if (error) *error = "lab component outside allowed range";
+                return false;
             }
         }
     }
-    for (auto it = root_.begin(); it != root_.end(); ++it) {
-        if (it.key() != "version" && it.key() != "gates") {
-            payload[it.key()] = it.value();
+    if (record.role != "unset" && record.role != "ours" && record.role != "opponent") {
+        if (error) *error = "role must be unset, ours or opponent";
+        return false;
+    }
+    return true;
+}
+
+void GateStore::apply_update(nlohmann::json& candidate, const GateRecordUpdate& update) {
+    auto& gates = candidate["gates"];
+    if (!gates.is_object()) {
+        gates = nlohmann::json::object();
+    }
+    auto& gate = gates[gate_key(update.id)];
+    if (!gate.is_object()) {
+        gate = nlohmann::json::object();
+    }
+
+    gate["rgb"] = nlohmann::json::array({
+        update.record.rgb[0],
+        update.record.rgb[1],
+        update.record.rgb[2],
+    });
+    gate["enabled"] = update.record.enabled;
+    gate["ts"] = update.record.ts.empty() ? iso_local_timestamp() : update.record.ts;
+    if (update.record.lab) {
+        gate["lab"] = nlohmann::json::array({
+            (*update.record.lab)[0],
+            (*update.record.lab)[1],
+            (*update.record.lab)[2],
+            (*update.record.lab)[3],
+            (*update.record.lab)[4],
+            (*update.record.lab)[5],
+        });
+    } else {
+        gate["lab"] = nullptr;
+    }
+
+    if (update.record.role == "ours" || update.record.role == "opponent") {
+        gate["role"] = update.record.role;
+    } else {
+        gate.erase("role");
+    }
+}
+
+GateCommitResult GateStore::commit_records(std::span<const GateRecordUpdate> updates,
+                                           GateCommitOptions options) {
+    GateCommitResult result;
+    if (!writable_) {
+        result.error = "saved_gates.json unreadable; writes disabled";
+        return result;
+    }
+
+    std::array<bool, 4> seen{};
+    for (const auto& update : updates) {
+        const int id = static_cast<int>(update.id);
+        if (!valid_gate_id(update.id)) {
+            result.error = "invalid gate id";
+            return result;
+        }
+        if (seen[static_cast<std::size_t>(id)]) {
+            result.error = "duplicate gate id in batch";
+            return result;
+        }
+        seen[static_cast<std::size_t>(id)] = true;
+
+        std::string record_error;
+        if (!valid_record(update.record, &record_error)) {
+            result.error = "G" + std::to_string(id) + ": " + record_error;
+            return result;
         }
     }
-    payload["version"] = kVersion;
-    payload["gates"] = std::move(gates);
 
-    std::string error;
-    return atomic_write_text(path_, payload.dump(2), &error);
+    if (updates.empty()) {
+        result.ok = true;
+        return result;
+    }
+
+    nlohmann::json candidate = root_;
+    if (!candidate.is_object()) {
+        candidate = nlohmann::json::object();
+    }
+    if (!candidate.contains("gates") || !candidate["gates"].is_object()) {
+        candidate["gates"] = nlohmann::json::object();
+    }
+    for (const auto& update : updates) {
+        apply_update(candidate, update);
+    }
+    return commit_candidate(std::move(candidate), options);
+}
+
+GateCommitResult GateStore::commit_record(GateId id, const GateRecord& record,
+                                          GateCommitOptions options) {
+    const std::array<GateRecordUpdate, 1> updates{{GateRecordUpdate{id, record}}};
+    return commit_records(updates, options);
+}
+
+bool GateStore::read_exact_file(const std::filesystem::path& path, std::string* text,
+                                std::string* error) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file.good()) {
+        if (error) *error = "cannot read " + path.string();
+        return false;
+    }
+    std::ostringstream out;
+    out << file.rdbuf();
+    if (file.bad()) {
+        if (error) *error = "cannot read " + path.string();
+        return false;
+    }
+    *text = out.str();
+    return true;
+}
+
+GateCommitResult GateStore::commit_candidate(nlohmann::json candidate,
+                                             GateCommitOptions options) {
+    GateCommitResult result;
+    std::error_code exists_error;
+    const bool live_exists = std::filesystem::exists(path_, exists_error);
+    if (exists_error) {
+        result.error = "cannot stat saved_gates.json: " + exists_error.message();
+        return result;
+    }
+
+    const auto backup = backup_path();
+    bool backup_existed = false;
+    std::string old_backup;
+
+    if (options.rotate_backup && live_exists) {
+        std::string old_live;
+        if (!read_exact_file(path_, &old_live, &result.error)) {
+            return result;
+        }
+
+        std::error_code backup_error;
+        const bool backup_present = std::filesystem::exists(backup, backup_error);
+        if (backup_error) {
+            result.error = "cannot stat backup: " + backup_error.message();
+            return result;
+        }
+        if (backup_present) {
+            if (!read_exact_file(backup, &old_backup, &result.error)) {
+                return result;
+            }
+            backup_existed = true;
+        }
+
+        if (!write_text(backup, old_live, &result.error)) {
+            return result;
+        }
+        result.backup_created = true;
+    }
+
+    if (!write_text(path_, candidate.dump(2), &result.error)) {
+        if (result.backup_created) {
+            std::string rollback_error;
+            bool rollback_ok = false;
+            if (backup_existed) {
+                rollback_ok = write_text(backup, old_backup, &rollback_error);
+            } else {
+                std::error_code remove_error;
+                std::filesystem::remove(backup, remove_error);
+                rollback_ok = !remove_error;
+                if (remove_error) {
+                    rollback_error = "cannot remove backup: " + remove_error.message();
+                }
+            }
+            if (!rollback_ok) {
+                result.error += "; backup rollback failed: " + rollback_error;
+            }
+            result.backup_created = false;
+        }
+        return result;
+    }
+
+    root_ = std::move(candidate);
+    result.ok = true;
+    return result;
+}
+
+std::vector<int> GateStore::differing_slots(const GateStore& other) const {
+    std::vector<int> slots;
+    for (int index = 1; index <= 3; ++index) {
+        const auto id = static_cast<GateId>(index);
+        const auto left = gate(id);
+        const auto right = other.gate(id);
+        if (left.has_value() != right.has_value()) {
+            slots.push_back(index);
+            continue;
+        }
+        if (!left) {
+            continue;
+        }
+        if (left->enabled == right->enabled &&
+            left->rgb == right->rgb &&
+            left->lab == right->lab &&
+            left->role == right->role &&
+            left->ts == right->ts) {
+            continue;
+        }
+        slots.push_back(index);
+    }
+    return slots;
+}
+
+std::optional<nlohmann::json> GateStore::raw_slot(GateId id) const {
+    if (!valid_gate_id(id)) {
+        return std::nullopt;
+    }
+    const auto gates = root_.find("gates");
+    if (gates == root_.end() || !gates->is_object()) {
+        return std::nullopt;
+    }
+    const auto slot = gates->find(gate_key(id));
+    if (slot == gates->end()) {
+        return std::nullopt;
+    }
+    return *slot;
+}
+
+GateCommitResult GateStore::restore_slot_from_raw(
+    GateId id, const std::optional<nlohmann::json>& raw_slot) {
+    GateCommitResult result;
+    if (!writable_) {
+        result.error = "saved_gates.json unreadable; writes disabled";
+        return result;
+    }
+    if (!valid_gate_id(id)) {
+        result.error = "invalid gate id";
+        return result;
+    }
+    if (raw_slot && !raw_slot->is_object()) {
+        result.error = "raw gate slot must be an object";
+        return result;
+    }
+
+    nlohmann::json candidate = root_;
+    if (!candidate.contains("gates") || !candidate["gates"].is_object()) {
+        candidate["gates"] = nlohmann::json::object();
+    }
+    if (raw_slot) {
+        candidate["gates"][gate_key(id)] = *raw_slot;
+    } else {
+        candidate["gates"].erase(gate_key(id));
+    }
+    return commit_candidate(std::move(candidate), GateCommitOptions{false});
+}
+
+bool GateStore::restore_slot_from_raw(GateId id, const nlohmann::json& raw_slot) {
+    return restore_slot_from_raw(id, std::optional<nlohmann::json>{raw_slot}).ok;
+}
+
+std::filesystem::path GateStore::backup_path() const {
+    return std::filesystem::path{path_.string() + ".bak"};
 }
 
 void GateStore::upsert(GateId id, GateColor color, const std::string& role,
                        const std::optional<GateLab>& lab) {
-    if (!valid_gate_id(id)) {
+    if (!writable_ || !valid_gate_id(id)) {
         return;
     }
     if (!root_.is_object()) {

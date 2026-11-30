@@ -20,9 +20,10 @@ int main() {
     }
 
     const std::string text = HelpRu::combined_text();
-    const std::array<std::string, 11> required{
+    const std::array<std::string, 16> required{
         "Ctrl+V", "CAM SET", "RADAR", "BIND FIELD", "POS", "HSV MASK",
-        "INFO", "SAVE G1", "GATES", "exposure", "brightness"};
+        "INFO", "SAVE G1", "GATES", "exposure", "brightness", "PC UI NOW",
+        "PC UI AVG", "PI", "STALE", "UNAVAILABLE"};
     for (const auto& token : required) {
         CAMERA_TEST_CHECK(text.find(token) != std::string::npos);
     }

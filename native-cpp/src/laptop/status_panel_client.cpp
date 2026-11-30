@@ -34,6 +34,12 @@ std::string read_string(const json& object, const char* key, const std::string& 
     return it != object.end() && it->is_string() ? it->get<std::string>() : fallback;
 }
 
+std::optional<std::string> read_optional_string(const json& object, const char* key) {
+    const auto it = object.find(key);
+    if (it == object.end() || !it->is_string()) return std::nullopt;
+    return it->get<std::string>();
+}
+
 // Читает опциональное конечное число в [min_value, max_value]; иначе nullopt.
 std::optional<float> read_optional_float(const json& object, const char* key, float min_value,
                                          float max_value = std::numeric_limits<float>::max()) {
@@ -54,6 +60,7 @@ std::optional<int> read_optional_int(const json& object, const char* key, int mi
     if (it->is_number_unsigned()) {
         const std::uint64_t value = it->get<std::uint64_t>();
         if (value > static_cast<std::uint64_t>(max_value)) return std::nullopt;
+        if (min_value > 0 && value < static_cast<std::uint64_t>(min_value)) return std::nullopt;
         return static_cast<int>(value);
     }
     if (!it->is_number_integer()) return std::nullopt;
@@ -196,6 +203,14 @@ ParsedStatus parse_status_payload(std::string_view text,
         field.lab_b_mode = read_optional_int(*field_region, "lab_b_mode", -1, 255);
         field.boundary_margin_px =
             read_optional_int(*field_region, "boundary_margin_px", 0, std::numeric_limits<int>::max());
+        field.candidate_pixels = read_optional_int(*field_region, "candidate_pixels", 0,
+                                                   std::numeric_limits<int>::max());
+        field.processing_width = read_optional_int(*field_region, "processing_width", 1,
+                                                   std::numeric_limits<int>::max());
+        field.processing_height = read_optional_int(*field_region, "processing_height", 1,
+                                                    std::numeric_limits<int>::max());
+        const auto order = read_optional_string(*field_region, "color_order");
+        if (order && (*order == "BGR" || *order == "RGB")) field.color_order = order;
     }
 
     const auto vision_timing = document.find("vision_timing_ms");
@@ -224,6 +239,20 @@ ParsedStatus parse_status_payload(std::string_view text,
             read_optional_uint64(*performance, "estimated_missed_frame_periods");
         perf.rss_mb = read_optional_float(*performance, "rss_mb", 0.0F);
         perf.cpu_percent = read_optional_float(*performance, "cpu_percent", 0.0F);
+        perf.fps_now = read_optional_float(*performance, "fps_now", 0.0F);
+        perf.fps_ema = read_optional_float(*performance, "fps_ema", 0.0F);
+        perf.average_publish_fps_run =
+            read_optional_float(*performance, "average_publish_fps_run", 0.0F);
+        perf.p1_low_fps_window = read_optional_float(*performance, "p1_low_fps_window", 0.0F);
+        perf.p1_low_window_samples =
+            read_optional_uint64(*performance, "p1_low_window_samples");
+        perf.camera_read_ms = read_optional_float(*performance, "camera_read_ms", 0.0F);
+        perf.previous_publish_ms =
+            read_optional_float(*performance, "previous_publish_ms", 0.0F);
+        perf.publish_failures_run = read_optional_uint64(*performance, "publish_failures_run");
+        perf.frames_processed_run = read_optional_uint64(*performance, "frames_processed_run");
+        perf.frames_published_run = read_optional_uint64(*performance, "frames_published_run");
+        perf.resources_age_ms = read_optional_uint64(*performance, "resources_age_ms");
     }
 
     result.valid = true;

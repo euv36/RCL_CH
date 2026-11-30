@@ -17,9 +17,9 @@ int main() {
     CAMERA_TEST_CHECK(offline != nullptr && *offline != '\0');
 
     const std::string ok_text = applied;
-    CAMERA_TEST_CHECK(ok_text.find("Применено") != std::string::npos);
-    CAMERA_TEST_CHECK(std::string(rejected).find("Применено") == std::string::npos);
-    CAMERA_TEST_CHECK(std::string(offline).find("Применено") == std::string::npos);
+    CAMERA_TEST_CHECK(ok_text.find("Primeneno") != std::string::npos);
+    CAMERA_TEST_CHECK(std::string(rejected).find("Primeneno") == std::string::npos);
+    CAMERA_TEST_CHECK(std::string(offline).find("Primeneno") == std::string::npos);
     CAMERA_TEST_CHECK(std::string(offline).find("Pi") != std::string::npos);
 
     // Auto-exposure is forced manual by the Pi apply path; the UI must never

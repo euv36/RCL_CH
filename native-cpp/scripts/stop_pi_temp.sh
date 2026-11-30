@@ -3,8 +3,8 @@
 # No broad pkill: an unrelated service must never be terminated.
 set -euo pipefail
 
-PI_HOST="${PI_HOST:-192.168.1.50}"
-PI_USER="${PI_USER:-pi}"
+PI_HOST="${PI_HOST:-10.90.163.51}"
+PI_USER="${PI_USER:-twox}"
 PI_DIR="${PI_DIR:-/tmp/camera_cpp_smoke}"
 REMOTE="${PI_USER}@${PI_HOST}"
 PORT="${PORT:-5555}"

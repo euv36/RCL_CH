@@ -53,6 +53,11 @@ int main() {
     // Пустой список.
     CAMERA_TEST_CHECK(camera_cpp::laptop::build_gate_payload({}) == R"({"gates":[]})");
 
+    // Без bind отправка не может считаться успешной.
+    GatePublisher unbound;
+    CAMERA_TEST_CHECK(!unbound.publish_gates(gates));
+    CAMERA_TEST_CHECK(!unbound.publish_cam_settings(std::array<float, 8>{}));
+
     // Интеграция: SUB получает сообщение после publish_gates.
     void* context = zmq_ctx_new();
     CAMERA_TEST_CHECK(context != nullptr);

@@ -9,6 +9,7 @@
 #include <opencv2/opencv.hpp>
 
 #include "gate_cluster.hpp"
+#include "lab_histogram.hpp"
 
 namespace camera_cpp {
 namespace {
@@ -35,26 +36,6 @@ const std::array<cv::Vec3b, 3> kTrackColors{
     cv::Vec3b{255, 128, 0},
 };
 
-int histogram_mode(const cv::Mat& channel, const cv::Mat& mask, int low, int high) {
-    if (channel.empty() || low < 0 || high > 255 || low > high) return -1;
-    const int channels[] = {0};
-    const int hist_size[] = {256};
-    const float range[] = {0.0F, 256.0F};
-    const float* ranges[] = {range};
-    cv::Mat histogram;
-    cv::calcHist(&channel, 1, channels, mask, histogram, 1, hist_size, ranges, true, false);
-    float best = -1.0F;
-    int best_bin = -1;
-    for (int value = low; value <= high; ++value) {
-        const float count = histogram.at<float>(value, 0);
-        if (count > best) {
-            best = count;
-            best_bin = value;
-        }
-    }
-    return best > 0.0F ? best_bin : -1;
-}
-
 int scaled_boundary_margin(int configured, cv::Size size) {
     if (configured <= 0 || size.width <= 0 || size.height <= 0) return 0;
     // Pi processing frame is 640x360. The PC UI rotates and scales this to a
@@ -75,6 +56,15 @@ std::array<GateTrackResult, 3> TrackingEngine::track(const TrackInput& input) {
     last_times_ = {};
 
     if (input.portrait_rgb == nullptr || input.portrait_rgb->empty() || input.portrait_rgb->channels() != 3) {
+        last_field_region_ = FieldRegionDiagnostics{};
+        last_field_region_.enabled = input.field_region.enabled;
+        last_field_region_.valid = !input.field_region.enabled;
+        last_field_region_.reason = input.field_region.enabled ? "invalid_input" : "disabled";
+        field_surface_mask_.release();
+        field_candidate_mask_.release();
+        field_a_candidates_.release();
+        field_ab_mode_mask_.release();
+        reset_gate_state();
         last_times_ = times;
         return results;
     }
@@ -91,29 +81,42 @@ std::array<GateTrackResult, 3> TrackingEngine::track(const TrackInput& input) {
     last_field_region_.enabled = input.field_region.enabled;
     last_field_region_.valid = !input.field_region.enabled;
     last_field_region_.reason = input.field_region.enabled ? "not_evaluated" : "disabled";
+    last_field_region_.color_order = input.color_order == PixelColorOrder::BGR ? "BGR" : "RGB";
     if (input.field_region.enabled) {
         const auto field_start = std::chrono::steady_clock::now();
         const int small_width = std::max(64, size.width / 4);
         const int small_height = std::max(36, size.height / 4);
         cv::resize(lab_, lab_small_, cv::Size(small_width, small_height), 0.0, 0.0, cv::INTER_AREA);
+        last_field_region_.processing_width = small_width;
+        last_field_region_.processing_height = small_height;
         cv::extractChannel(lab_small_, small_a_, 1);
         cv::extractChannel(lab_small_, small_b_, 2);
         cv::inRange(small_a_, cv::Scalar(input.field_region.a_search_min),
                     cv::Scalar(input.field_region.a_search_max), field_a_candidates_);
+        last_field_region_.candidate_pixels = cv::countNonZero(field_a_candidates_);
 
-        const int a_mode = histogram_mode(small_a_, field_a_candidates_,
-                                          input.field_region.a_search_min,
-                                          input.field_region.a_search_max);
+        const auto a_result = histogram_mode(small_a_, field_a_candidates_,
+                                             input.field_region.a_search_min,
+                                             input.field_region.a_search_max);
+        int a_mode = a_result.mode;
         int b_mode = -1;
-        if (a_mode >= 0) {
+        bool histogram_invalid = !a_result.contract_valid;
+        if (!histogram_invalid && a_mode >= 0) {
             cv::inRange(small_a_, cv::Scalar(std::max(0, a_mode - 4)),
                         cv::Scalar(std::min(255, a_mode + 4)), field_ab_mode_mask_);
-            b_mode = histogram_mode(small_b_, field_ab_mode_mask_, 0, 255);
+            const auto b_result = histogram_mode(small_b_, field_ab_mode_mask_, 0, 255);
+            histogram_invalid = !b_result.contract_valid;
+            if (!histogram_invalid) b_mode = b_result.mode;
         }
 
         last_field_region_.lab_a_mode = a_mode;
         last_field_region_.lab_b_mode = b_mode;
-        if (a_mode < 0 || b_mode < 0) {
+        if (histogram_invalid) {
+            last_field_region_.valid = false;
+            last_field_region_.reason = "field_surface_histogram_invalid";
+            field_surface_mask_.release();
+            field_candidate_mask_.release();
+        } else if (a_mode < 0 || b_mode < 0) {
             last_field_region_.valid = false;
             last_field_region_.reason = "field_surface_not_found";
             field_surface_mask_.release();
@@ -159,6 +162,8 @@ std::array<GateTrackResult, 3> TrackingEngine::track(const TrackInput& input) {
     } else {
         field_surface_mask_.release();
         field_candidate_mask_.release();
+        field_a_candidates_.release();
+        field_ab_mode_mask_.release();
         lab_small_.release();
         small_a_.release();
         small_b_.release();
@@ -174,6 +179,10 @@ std::array<GateTrackResult, 3> TrackingEngine::track(const TrackInput& input) {
 
 
     const auto mask_start = std::chrono::steady_clock::now();
+    if (input.field_region.enabled &&
+        (!last_field_region_.valid || field_candidate_mask_.empty())) {
+        reset_gate_state();
+    }
     for (std::size_t slot = 0; slot < results.size(); ++slot) {
         results[slot].enabled = input.thresholds[slot].configured;
         auto& mask = raw_masks_[slot];
@@ -196,11 +205,6 @@ std::array<GateTrackResult, 3> TrackingEngine::track(const TrackInput& input) {
         if (input.field_region.enabled) {
             if (!last_field_region_.valid || field_candidate_mask_.empty()) {
                 filtered_masks_[slot].setTo(cv::Scalar(0));
-                stability_[slot].reset();
-                distance_estimators_[slot].reset();
-                has_last_position_[slot] = false;
-                last_dist_cm_[slot] = 0.0F;
-                last_bbox_[slot] = cv::Rect();
             } else {
                 cv::bitwise_and(filtered_masks_[slot], field_candidate_mask_, filtered_masks_[slot]);
             }
@@ -319,7 +323,8 @@ std::array<GateTrackResult, 3> TrackingEngine::track(const TrackInput& input) {
             has_last_position_[slot] = true;
         }
 
-        const float gate_width_cm = 45.0F;
+        // G1/G2 — ворота 60 см, G3 — мяч 42 мм; модель дистанции не откалибрована.
+        const float gate_width_cm = object_width_cm(slot);
         if (published.held) {
             // A stale radius must not refresh a reliable distance sample.
             result.dist_cm = last_dist_cm_[slot];
@@ -355,6 +360,21 @@ std::array<GateTrackResult, 3> TrackingEngine::track(const TrackInput& input) {
     times.total_ms = elapsed_ms(total_start, std::chrono::steady_clock::now());
     last_times_ = times;
     return results;
+}
+
+void TrackingEngine::reset_gate_state() {
+    for (std::size_t slot = 0; slot < stability_.size(); ++slot) {
+        stability_[slot].reset();
+        distance_estimators_[slot].reset();
+        has_last_position_[slot] = false;
+        last_position_[slot] = cv::Point2f();
+        last_dist_cm_[slot] = 0.0F;
+        last_bbox_[slot] = cv::Rect();
+        raw_masks_[slot].release();
+        filtered_masks_[slot].release();
+        component_masks_[slot].release();
+        component_buffers_[slot].clear();
+    }
 }
 
 TrackStageTimes TrackingEngine::last_stage_ms() const noexcept {

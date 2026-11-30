@@ -6,7 +6,7 @@
 
 ## Why this work exists
 
-`C:\path\to\camera` already contains a working camera/robot system. It is useful as a behavioral reference, but the current implementation does not provide the maximum possible performance, stability, and maintainability.
+`C:\Users\sweetener\Desktop\camera` already contains a working camera/robot system. It is useful as a behavioral reference, but the current implementation does not provide the maximum possible performance, stability, and maintainability.
 
 This work creates a faster, cleaner, native C++ version of the same system while preserving its current behavior.
 
@@ -15,7 +15,7 @@ This work creates a faster, cleaner, native C++ version of the same system while
 A new project will be created at:
 
 ```text
-C:\path\to\camera_cpp
+C:\Users\sweetener\Desktop\camera_cpp
 ```
 
 Branch and repository:
@@ -24,7 +24,7 @@ Branch and repository:
 - new git repository
 - local work only by default; GitHub publishing is a separate decision
 
-The original repository at `C:\path\to\camera` remains untouched and is used only as a reference.
+The original repository at `C:\Users\sweetener\Desktop\camera` remains untouched and is used only as a reference.
 
 ## Required functionality
 
@@ -70,7 +70,7 @@ The native version must preserve the full current feature set:
 
 ## Non-goals
 
-- Do not modify the original `C:\path\to\camera` repository in place.
+- Do not modify the original `C:\Users\sweetener\Desktop\camera` repository in place.
 - Do not reset or clean its dirty working tree.
 - Do not enable camera auto-exposure.
 - Do not replace full-FOV capture with a cropped fast mode.
@@ -148,7 +148,7 @@ The new Pi service will use system libraries and will not require a Python runti
 
 User decisions:
 
-- SSH access as `pi@192.168.1.50` is available.
+- SSH access as `twox@10.132.122.51` is available.
 - The Pi is reachable on the same network.
 - `sudo` is allowed on Pi when genuinely required.
 - The user wants temporary Pi smoke testing first.

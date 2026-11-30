@@ -8,6 +8,7 @@
 using camera_cpp::laptop::RgbaImage;
 using camera_cpp::laptop::bgr_to_rgba;
 using camera_cpp::laptop::fit_rect;
+using camera_cpp::laptop::map_preview_selection;
 using camera_cpp::laptop::preview_point_to_image;
 
 int main() {
@@ -54,5 +55,56 @@ int main() {
     CAMERA_TEST_CHECK(preview_point_to_image(fitted, fitted.x + fitted.w - 1, fitted.y + fitted.h - 1, 720, 1280, ix, iy));
     CAMERA_TEST_CHECK(ix >= 0 && ix < 720);
     CAMERA_TEST_CHECK(iy >= 0 && iy < 1280);
+
+    const auto forward = map_preview_selection(
+        fitted, cv::Point{fitted.x + 10, fitted.y + 20},
+        cv::Point{fitted.x + 50, fitted.y + 60}, 720, 1280);
+    const auto reverse = map_preview_selection(
+        fitted, cv::Point{fitted.x + 50, fitted.y + 60},
+        cv::Point{fitted.x + 10, fitted.y + 20}, 720, 1280);
+    CAMERA_TEST_CHECK(forward.ok);
+    CAMERA_TEST_CHECK(reverse.ok);
+    CAMERA_TEST_CHECK((forward.rect == reverse.rect));
+    CAMERA_TEST_CHECK(forward.rect.width > 0 && forward.rect.height > 0);
+
+    const auto full = map_preview_selection(
+        camera_cpp::laptop::PreviewRect{0, 0, 720, 1280},
+        cv::Point{0, 0}, cv::Point{719, 1279}, 720, 1280);
+    CAMERA_TEST_CHECK(full.ok);
+    CAMERA_TEST_CHECK((full.rect == cv::Rect{0, 0, 720, 1280}));
+
+    const auto real = map_preview_selection(
+        fitted, cv::Point{fitted.x, fitted.y},
+        cv::Point{fitted.x + fitted.w - 1, fitted.y + fitted.h - 1}, 720, 1280);
+    CAMERA_TEST_CHECK(real.ok);
+    CAMERA_TEST_CHECK(real.rect.x == 0 && real.rect.y == 0);
+    CAMERA_TEST_CHECK(real.rect.width > 0 && real.rect.height > 0);
+    CAMERA_TEST_CHECK(real.rect.x + real.rect.width <= 720);
+    CAMERA_TEST_CHECK(real.rect.y + real.rect.height <= 1280);
+
+    const auto clipped = map_preview_selection(
+        camera_cpp::laptop::PreviewRect{0, 0, 100, 100},
+        cv::Point{80, 80}, cv::Point{99, 99}, 50, 50);
+    CAMERA_TEST_CHECK(clipped.ok);
+    CAMERA_TEST_CHECK((clipped.rect == cv::Rect{40, 40, 10, 10}));
+
+    const auto outside = map_preview_selection(
+        fitted, cv::Point{fitted.x - 1, fitted.y},
+        cv::Point{fitted.x + 20, fitted.y + 20}, 720, 1280);
+    CAMERA_TEST_CHECK(!outside.ok);
+    CAMERA_TEST_CHECK(outside.reason == "outside_preview");
+
+    const auto zero = map_preview_selection(
+        fitted, cv::Point{fitted.x + 10, fitted.y + 10},
+        cv::Point{fitted.x + 10, fitted.y + 10}, 720, 1280);
+    CAMERA_TEST_CHECK(zero.ok);
+    CAMERA_TEST_CHECK(zero.rect.width == 1 && zero.rect.height == 1);
+
+    const auto empty_image = map_preview_selection(
+        fitted, cv::Point{fitted.x, fitted.y},
+        cv::Point{fitted.x + 10, fitted.y + 10}, 0, 1280);
+    CAMERA_TEST_CHECK(!empty_image.ok);
+    CAMERA_TEST_CHECK(empty_image.reason == "empty");
+
     return 0;
 }

@@ -36,11 +36,11 @@ public:
     // Привязывает оба PUB-сокета; возвращает false при ошибке.
     bool bind(int colors_port = 5557, int cam_port = 5559);
 
-    // Отправляет цвета ворот; сообщение не блокирует UI.
-    void publish_gates(std::span<const GateColorOut> gates);
+    // Отправляет цвета ворот; false, если сокет не привязан или отправка неполная.
+    bool publish_gates(std::span<const GateColorOut> gates);
 
     // Отправляет команду set с восемью контролами камеры.
-    void publish_cam_settings(const std::array<float, 8>& controls);
+    bool publish_cam_settings(const std::array<float, 8>& controls);
 
     // Закрывает сокеты и контекст; повторный вызов безопасен.
     void close();

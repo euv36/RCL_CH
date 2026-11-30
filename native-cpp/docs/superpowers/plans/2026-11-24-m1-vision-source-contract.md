@@ -157,7 +157,7 @@ CAMERA_TEST_CHECK(!wrong.field_region.coverage.has_value());
 
 ```powershell
 $env:PATH = 'C:\msys64\ucrt64\bin;C:\msys64\usr\bin;' + $env:PATH
-cmake --build 'C:\path\to\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' --target kCameraCppStatusPanelClientTest --parallel 8
+cmake --build 'C:\Users\sweetener\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' --target kCameraCppStatusPanelClientTest --parallel 8
 ```
 
 Expected: compile FAIL — `ParsedStatus` не имеет `field_region`/`vision_timing`/`performance`.
@@ -179,7 +179,7 @@ std::optional<std::uint64_t> read_optional_uint64(const json& object, const char
 Повторить команду Step 2, затем:
 
 ```powershell
-ctest --test-dir 'C:\path\to\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' -R '^status_panel_client$' --output-on-failure
+ctest --test-dir 'C:\Users\sweetener\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' -R '^status_panel_client$' --output-on-failure
 ```
 
 Expected: PASS.
@@ -256,7 +256,7 @@ CAMERA_TEST_CHECK(!parsed_fragments.fragment_count[2].has_value());
 - [ ] **Step 2: Run test to verify it fails**
 
 ```powershell
-cmake --build 'C:\path\to\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' --target kCameraCppStatusPanelClientTest --parallel 8
+cmake --build 'C:\Users\sweetener\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' --target kCameraCppStatusPanelClientTest --parallel 8
 ```
 
 Expected: compile FAIL — нет полей фрагментов.
@@ -268,7 +268,7 @@ Expected: compile FAIL — нет полей фрагментов.
 - [ ] **Step 4: Run test to verify it passes**
 
 ```powershell
-ctest --test-dir 'C:\path\to\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' -R '^status_panel_client$' --output-on-failure
+ctest --test-dir 'C:\Users\sweetener\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' -R '^status_panel_client$' --output-on-failure
 ```
 
 Expected: PASS.
@@ -340,7 +340,7 @@ CAMERA_TEST_CHECK(camera_cpp::laptop::pc_local_field_label(diag).rfind("PC LOCAL
 - [ ] **Step 2: Run test to verify it fails**
 
 ```powershell
-cmake --build 'C:\path\to\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' --target kCameraCppOpenCVAppTest --parallel 8
+cmake --build 'C:\Users\sweetener\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' --target kCameraCppOpenCVAppTest --parallel 8
 ```
 
 Expected: compile FAIL — free functions не объявлены.
@@ -358,7 +358,7 @@ Expected: compile FAIL — free functions не объявлены.
 - [ ] **Step 4: Run test to verify it passes**
 
 ```powershell
-ctest --test-dir 'C:\path\to\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' -R '^(status_panel_client|opencv_app)$' --output-on-failure
+ctest --test-dir 'C:\Users\sweetener\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' -R '^(status_panel_client|opencv_app)$' --output-on-failure
 ```
 
 Expected: PASS.
@@ -375,7 +375,7 @@ Expected: PASS.
 
 ```powershell
 $env:PATH = 'C:\msys64\ucrt64\bin;C:\msys64\usr\bin;' + $env:PATH
-ctest --test-dir 'C:\path\to\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' -R '^(status_panel_client|opencv_app)$' --output-on-failure
+ctest --test-dir 'C:\Users\sweetener\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' -R '^(status_panel_client|opencv_app)$' --output-on-failure
 ```
 
 Expected: оба теста Passed.
@@ -383,7 +383,7 @@ Expected: оба теста Passed.
 - [ ] **Step 2: Run full applicable CTest**
 
 ```powershell
-ctest --test-dir 'C:\path\to\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' --output-on-failure
+ctest --test-dir 'C:\Users\sweetener\AppData\Local\Temp\opencode\robofootball-host-build-ucrt' --output-on-failure
 ```
 
 Записать точный итог. Известный pre-existing дефект этой host-сборки: `tracking` падает на `tests/vision/tracking_test.cpp:177` (0xc0000409) на OpenCV 5.0.0; он не должен маскироваться и не должен приписываться M1. Сравнить с baseline 35/34/1.

@@ -4,17 +4,17 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. This is a very large project with one shared contract; review each task before starting the next. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a new native C++ full-system replacement at `C:\path\to\camera_cpp` that is faster, cleaner, and at least as reliable as the current camera/robot project, while leaving `C:\path\to\camera` as an untouched behavioral reference.
+**Goal:** Build a new native C++ full-system replacement at `C:\Users\sweetener\Desktop\camera_cpp` that is faster, cleaner, and at least as reliable as the current camera/robot project, while leaving `C:\Users\sweetener\Desktop\camera` as an untouched behavioral reference.
 
 **Architecture:** New git repository on branch `native-optimization`. Shared C++17 core under `src/common`, `src/vision`, `src/robot_core`. Native Pi camera service under `src/pi_camera` linked to shared core. Native SDL2 + Dear ImGui laptop application under `src/laptop` linked to shared core. `src/mega_fw` contains a tested protocol-compatible firmware port/build path. Tests live in `tests`; fixtures in `assets/fixtures`; build system CMake + presets.
 
 **Tech Stack:** C++17, CMake, SDL2, Dear ImGui, OpenCV, ZMQ/cppzmq, V4L2, C++ unit tests, Python/C++ parity tools during migration, GitHub Actions-style local CI scripts only if useful, no Python runtime dependency for normal operation.
 
-**Spec:** `C:\path\to\camera\docs\superpowers\specs\2026-11-18-native-optimization-design.md`
+**Spec:** `C:\Users\sweetener\Desktop\camera\docs\superpowers\specs\2026-11-18-native-optimization-design.md`
 
 ## Global Constraints
 
-- Repository: create `C:\path\to\camera_cpp` as a **new** git repository; branch `native-optimization`; no commits to `C:\path\to\camera`; original working tree remains read-only reference (except the already approved root design/plan docs).
+- Repository: create `C:\Users\sweetener\Desktop\camera_cpp` as a **new** git repository; branch `native-optimization`; no commits to `C:\Users\sweetener\Desktop\camera`; original working tree remains read-only reference (except the already approved root design/plan docs).
 - Capture must remain full-FOV `1920x1080 MJPG`; software downscale/rotation only; never replace with a cropped "fast mode".
 - Pi working frame is `640x360`; laptop portrait processed frame is `720x1280`, 90 degrees CCW like the reference.
 - Auto-exposure must never be enabled automatically; invalid camera controls are clamped or rejected with truthful status.
@@ -42,7 +42,7 @@
 ## File Structure
 
 ```text
-C:\path\to\camera_cpp
+C:\Users\sweetener\Desktop\camera_cpp
   CMakeLists.txt
   CMakePresets.json
   cmake/
@@ -121,21 +121,21 @@ Dependency strategy: prefer `find_package` for OpenCV/ZMQ/SDL2; use vcpkg manife
 ### Task 1: Scaffold new repository and CMake skeleton
 
 **Files:**
-- Create: `C:\path\to\camera_cpp\CMakeLists.txt`
-- Create: `C:\path\to\camera_cpp\CMakePresets.json`
-- Create: `C:\path\to\camera_cpp\cmake\Dependencies.cmake`
-- Create: `C:\path\to\camera_cpp\cmake\Warnings.cmake`
-- Create: `C:\path\to\camera_cpp\.gitignore`
-- Create: `C:\path\to\camera_cpp\README.md`
-- Create: `C:\path\to\camera_cpp\src\common\.gitkeep`
-- Create: `C:\path\to\camera_cpp\tests\.gitkeep`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\CMakeLists.txt`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\CMakePresets.json`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\cmake\Dependencies.cmake`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\cmake\Warnings.cmake`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\.gitignore`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\README.md`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\src\common\.gitkeep`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\tests\.gitkeep`
 
 **Interfaces:**
 - Produces: a configureable CMake workspace before any product code exists. Target `kCameraCppSmoke` compiles a trivial `src/common/smoke.cpp` returning 0.
 
 - [ ] **Step 1: Initialize repository**
 
-Run: `git init -b native-optimization` in `C:\path\to\camera_cpp`; record `git status --short`.
+Run: `git init -b native-optimization` in `C:\Users\sweetener\Desktop\camera_cpp`; record `git status --short`.
 
 - [ ] **Step 2: Write `.gitignore`**
 
@@ -165,13 +165,13 @@ git commit -m "chore: scaffold native project"
 ### Task 2: Seed local runtime data and spec/plan copies without secrets
 
 **Files:**
-- Create: `C:\path\to\camera_cpp\local\README.md`
-- Create: `C:\path\to\camera_cpp\local\saved_gates.json`
-- Create: `C:\path\to\camera_cpp\local\camera_settings.json`
-- Create: `C:\path\to\camera_cpp\local\field_map.json`
-- Create: `C:\path\to\camera_cpp\local\distance_calib.json`
-- Create: `C:\path\to\camera_cpp\docs\spec.md`
-- Create: `C:\path\to\camera_cpp\docs\implementation_plan.md`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\local\README.md`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\local\saved_gates.json`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\local\camera_settings.json`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\local\field_map.json`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\local\distance_calib.json`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\docs\spec.md`
+- Create: `C:\Users\sweetener\Desktop\camera_cpp\docs\implementation_plan.md`
 
 **Interfaces:**
 - Produces: gitignored local seed directory. Runtime code reads `local/` first, then defaults; git never contains these files.
@@ -182,7 +182,7 @@ Use the approved design text and this plan, unchanged except path references upd
 
 - [ ] **Step 2: Copy runtime contract files into `local/`**
 
-Copy from `C:\path\to\camera\UniKostyl\saved_gates.json`, `camera_settings.json`, `field_map.json`, `distance_calib.json` if present. If absent, write an empty valid placeholder using the old contracts (`{"version":1,"gates":{}}`).
+Copy from `C:\Users\sweetener\Desktop\camera\UniKostyl\saved_gates.json`, `camera_settings.json`, `field_map.json`, `distance_calib.json` if present. If absent, write an empty valid placeholder using the old contracts (`{"version":1,"gates":{}}`).
 
 - [ ] **Step 3: Verify ignored**
 
@@ -309,7 +309,7 @@ Black/white/green/red/yellow/blue/orange LAB vectors from Python reference. Tole
 
 - [ ] **Step 2: Inspect reference formulas**
 
-Read `C:\path\to\camera\UniKostyl\unikostyl.py` sections `rgb2lab`, `lab_to_rgb`, `threshold_filter`, and tests in `out/mask_check.py`; record any non-obvious constant in comments.
+Read `C:\Users\sweetener\Desktop\camera\UniKostyl\unikostyl.py` sections `rgb2lab`, `lab_to_rgb`, `threshold_filter`, and tests in `out/mask_check.py`; record any non-obvious constant in comments.
 
 - [ ] **Step 3: Implement minimal conversion and range test**
 
@@ -576,7 +576,7 @@ Color SUB `tcp://*:5557`; settings CONFLATE SUB `tcp://*:5559`; PUB video/status
 
 - [ ] **Step 4: Add CLI contract**
 
-`camera_service --laptop-ip 192.168.1.10 --no-serial --device /dev/video0 --port-video 5555` with `--self-mask-*` passthrough and `--help`; invalid args exit 2 with usage.
+`camera_service --laptop-ip 10.132.122.120 --no-serial --device /dev/video0 --port-video 5555` with `--self-mask-*` passthrough and `--help`; invalid args exit 2 with usage.
 
 - [ ] **Step 5: Commit**
 
@@ -604,11 +604,11 @@ Upload binary/modules to `/tmp/camera_cpp_smoke`; run with `--no-serial`; verify
 
 - [ ] **Step 2: Write smoke script**
 
-`pi_service_smoke.py` connects to `tcp://192.168.1.50:5555`, reads multipart for up to 10 s, asserts JPEG SOI/EOI bytes and parses JSON status; prints JSON summary.
+`pi_service_smoke.py` connects to `tcp://10.132.122.51:5555`, reads multipart for up to 10 s, asserts JPEG SOI/EOI bytes and parses JSON status; prints JSON summary.
 
 - [ ] **Step 3: Build on Pi**
 
-Command: `ssh pi@192.168.1.50 "cd /tmp/camera_cpp_smoke && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j4"` after syncing sources. Expected: build succeeds.
+Command: `ssh twox@10.132.122.51 "cd /tmp/camera_cpp_smoke && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j4"` after syncing sources. Expected: build succeeds.
 
 - [ ] **Step 4: Run temporary smoke**
 
@@ -640,7 +640,7 @@ git commit -m "docs(pi): add temporary native smoke procedure"
 
 **Interfaces:**
 - Produces:
-  - `struct AppState { std::string camera_source_text="192.168.1.50"; bool input_active=false; enum class SourceKind { Local, Pi, None } source_kind=SourceKind::None; std::string pi_status_summary; double fps_ui=0; };`
+  - `struct AppState { std::string camera_source_text="10.132.122.51"; bool input_active=false; enum class SourceKind { Local, Pi, None } source_kind=SourceKind::None; std::string pi_status_summary; double fps_ui=0; };`
   - `std::string paste_text_from_clipboard();` using SDL2 clipboard; strips NUL/control/non-printable except newline->trimmed; caps 256 chars.
   - `ConnectRequest parse_connect(text)` supporting `local`, integer camera index, IPv4/hostname:port optional; invalid text yields inline error, not crash.
 
@@ -650,7 +650,7 @@ UTF-8 text preserved; UTF-16 mishandled packets decoded if SDL returns broad byt
 
 - [ ] **Step 2: Write source parser tests**
 
-`"192.168.1.50"` selects Pi source; `"local"` selects local ELP index autodetect; `"1"` selects local index 1; empty/invalid rejected with error.
+`"10.132.122.51"` selects Pi source; `"local"` selects local ELP index autodetect; `"1"` selects local index 1; empty/invalid rejected with error.
 
 - [ ] **Step 3: Implement SDL window loop skeleton**
 
@@ -828,7 +828,7 @@ Use fixture frames; report FPS estimate for synthetic pipeline and real local ca
 
 - [ ] **Step 1: Sync sources to Pi temporary directory**
 
-Use `scp`/`rsync` to `/tmp/camera_cpp_verify`; never overwrite `/home/pi` files.
+Use `scp`/`rsync` to `/tmp/camera_cpp_verify`; never overwrite `/home/twox` files.
 
 - [ ] **Step 2: Configure/build with system OpenCV/ZMQ**
 

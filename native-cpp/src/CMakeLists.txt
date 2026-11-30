@@ -19,7 +19,7 @@ target_link_libraries(camera_vision PUBLIC camera_common)
 target_include_directories(camera_vision PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/vision ${CMAKE_CURRENT_SOURCE_DIR})
 
 if(CAMERA_CPP_HAS_OPENCV)
-add_library(camera_vision_cv STATIC vision/self_mask.cpp vision/tracking.cpp vision/calibration.cpp)
+add_library(camera_vision_cv STATIC vision/self_mask.cpp vision/tracking.cpp vision/calibration.cpp vision/lab_histogram.cpp)
 target_link_libraries(camera_vision_cv PUBLIC camera_warnings camera_vision ${OpenCV_LIBS})
 target_include_directories(camera_vision_cv PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/vision ${CMAKE_CURRENT_SOURCE_DIR} ${OpenCV_INCLUDE_DIRS})
 endif()
@@ -66,6 +66,7 @@ add_library(camera_pi_logic STATIC
   pi_camera/status_builder.cpp
   pi_camera/cam_settings.cpp
   pi_camera/serial_link.cpp
+  pi_camera/performance_metrics.cpp
 )
 target_link_libraries(camera_pi_logic PUBLIC camera_common)
 target_include_directories(camera_pi_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/pi_camera ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/common ${PROJECT_SOURCE_DIR}/third_party)
@@ -82,6 +83,10 @@ add_executable(kCameraCppSerialLinkTest ../tests/pi_camera/serial_link_test.cpp)
 target_link_libraries(kCameraCppSerialLinkTest PRIVATE camera_pi_logic)
 add_test(NAME serial_link COMMAND kCameraCppSerialLinkTest)
 
+add_executable(kCameraCppPerformanceMetricsTest ../tests/pi_camera/performance_metrics_test.cpp)
+target_link_libraries(kCameraCppPerformanceMetricsTest PRIVATE camera_pi_logic)
+add_test(NAME performance_metrics COMMAND kCameraCppPerformanceMetricsTest)
+
 if(CAMERA_CPP_HAS_ZMQ)
 add_library(camera_pi_zmq STATIC
   pi_camera/color_listener.cpp
@@ -97,6 +102,10 @@ target_include_directories(camera_laptop_publish PUBLIC ${CMAKE_CURRENT_SOURCE_D
 add_executable(kCameraCppGatePublisherTest ../tests/laptop/gate_publisher_test.cpp)
 target_link_libraries(kCameraCppGatePublisherTest PRIVATE camera_laptop_publish)
 add_test(NAME gate_publisher COMMAND kCameraCppGatePublisherTest)
+
+add_executable(kCameraCppColorListenerTest ../tests/pi_camera/color_listener_test.cpp)
+target_link_libraries(kCameraCppColorListenerTest PRIVATE camera_pi_zmq)
+add_test(NAME color_listener COMMAND kCameraCppColorListenerTest)
 endif()
 
 if(CAMERA_CPP_HAS_OPENCV AND CAMERA_CPP_HAS_ZMQ)
@@ -140,8 +149,14 @@ add_executable(kCameraCppSelfMaskTest ../tests/vision/self_mask_test.cpp)
 target_link_libraries(kCameraCppSelfMaskTest PRIVATE camera_vision_cv)
 add_test(NAME self_mask COMMAND kCameraCppSelfMaskTest)
 
+add_executable(kCameraCppLabHistogramTest ../tests/vision/lab_histogram_test.cpp)
+target_link_libraries(kCameraCppLabHistogramTest PRIVATE camera_vision_cv)
+add_test(NAME lab_histogram COMMAND kCameraCppLabHistogramTest)
+
 add_executable(kCameraCppTrackingTest ../tests/vision/tracking_test.cpp)
 target_link_libraries(kCameraCppTrackingTest PRIVATE camera_vision_cv)
+target_compile_definitions(kCameraCppTrackingTest PRIVATE
+  CAMERA_TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data")
 add_test(NAME tracking COMMAND kCameraCppTrackingTest)
 endif()
 
@@ -166,6 +181,7 @@ add_library(camera_laptop_core STATIC
   laptop/radar_panel.cpp
   laptop/cam_settings_panel.cpp
   laptop/theme.cpp
+  laptop/gate_status.cpp
 )
 target_include_directories(camera_laptop_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/laptop ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(camera_laptop_core PUBLIC camera_warnings)
@@ -182,7 +198,11 @@ add_executable(kCameraCppHelpRuTest ../tests/laptop/help_ru_test.cpp)
 target_link_libraries(kCameraCppHelpRuTest PRIVATE camera_laptop_core)
 add_test(NAME help_ru COMMAND kCameraCppHelpRuTest)
 
-add_library(camera_laptop_status STATIC laptop/status_panel_client.cpp)
+add_executable(kCameraCppGateStatusTest ../tests/laptop/gate_status_test.cpp)
+target_link_libraries(kCameraCppGateStatusTest PRIVATE camera_laptop_core)
+add_test(NAME gate_status COMMAND kCameraCppGateStatusTest)
+
+add_library(camera_laptop_status STATIC laptop/status_panel_client.cpp laptop/ui_status.cpp)
 target_link_libraries(camera_laptop_status PUBLIC camera_warnings camera_common)
 target_include_directories(camera_laptop_status PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -216,13 +236,17 @@ add_executable(kCameraCppCvWidgetsTest ../tests/laptop/cv_widgets_test.cpp)
 target_link_libraries(kCameraCppCvWidgetsTest PRIVATE camera_laptop_widgets)
 add_test(NAME cv_widgets COMMAND kCameraCppCvWidgetsTest)
 
-add_library(camera_laptop_preview STATIC laptop/preview_support.cpp)
-target_link_libraries(camera_laptop_preview PUBLIC camera_laptop_core ${OpenCV_LIBS})
+add_library(camera_laptop_preview STATIC laptop/preview_support.cpp laptop/gate_sampling.cpp)
+target_link_libraries(camera_laptop_preview PUBLIC camera_laptop_core camera_vision ${OpenCV_LIBS})
 target_include_directories(camera_laptop_preview PUBLIC ${OpenCV_INCLUDE_DIRS})
 
 add_executable(kCameraCppPreviewSupportTest ../tests/laptop/preview_support_test.cpp)
 target_link_libraries(kCameraCppPreviewSupportTest PRIVATE camera_laptop_preview)
 add_test(NAME preview_support COMMAND kCameraCppPreviewSupportTest)
+
+add_executable(kCameraCppGateSamplingTest ../tests/laptop/gate_sampling_test.cpp)
+target_link_libraries(kCameraCppGateSamplingTest PRIVATE camera_laptop_preview)
+add_test(NAME gate_sampling COMMAND kCameraCppGateSamplingTest)
 
 add_library(camera_laptop_record_writer STATIC laptop/record_writer.cpp)
 target_link_libraries(camera_laptop_record_writer PUBLIC camera_warnings ${OpenCV_LIBS})

@@ -27,7 +27,7 @@ EOI = b"\xff\xd9"
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Read one native Pi video frame and status.")
-    parser.add_argument("--host", default="192.168.1.50", help="Pi address")
+    parser.add_argument("--host", default="10.90.163.51", help="Pi address")
     parser.add_argument("--video-port", type=int, default=5555)
     parser.add_argument("--cam-settings-port", type=int, default=5559)
     parser.add_argument("--duration", type=float, default=5.0, help="maximum wait in seconds")

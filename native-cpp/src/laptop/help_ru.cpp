@@ -2,55 +2,58 @@
 
 namespace camera_cpp::laptop {
 
-// Возвращает разделы справки INFO на русском в порядке upper row -> details.
+// Help text is ASCII: OpenCV Hershey cannot render Cyrillic, so Russian is transliterated.
 const std::vector<HelpSection>& HelpRu::sections() {
     static const std::vector<HelpSection> kSections{
-        {"main", "Главное", {
-            "Ctrl+V — вставить адрес источника из буфера обмена.",
-            "CONNECT — подключиться к Pi по IP или открыть локальную камеру по индексу.",
-            "BITMAP/L/A/B — переключить вид основного кадра: RGB или каналы Lab.",
-            "PAUSE — приостановить обработку кадров.",
-            "TARGET G1..G3 — выбрать ворота для калибровки порогов LAB.",
-            "SAVE G1..G3 — сохранить цвет и пороги ворот на ПК и отправить на Pi.",
-            "INFO — показать/скрыть эту справку.",
+        {"main", "Glavnoe", {
+            "Ctrl+V - vstavit adres istochnika iz bufera obmena.",
+            "CONNECT - podklyuchitsya k Pi po IP ili otkryt lokalnuyu kameru po indeksu.",
+            "BITMAP/L/A/B - pereklyuchit vid osnovnogo kadra: RGB ili kanaly Lab.",
+            "PAUSE - priostanovit obrabotku kadrov.",
+            "TARGET G1..G3 - vybrat vorota dlya kalibrovki porogov LAB.",
+            "SAVE G1..G3 - sohranit cvet i porogi vorot na PK i otpravit na Pi.",
+            "INFO - pokazat/skryt etu spravku.",
         }},
-        {"gates", "Ворота", {
-            "GATES — панель порогов и цветов ворот (слайдеры L/A/B min/max).",
-            "Слайдеры L/A/B min/max — настройка диапазона цвета выбранного TARGET.",
-            "Клик по слайдеру — изменить значение; сохраняется в saved_gates.json.",
-            "SAVE G1..G3 — отправить обновлённые цвета ворот на Pi (PUB 5557).",
-            "R/+/- — пересчёт/сдвиг порогов LAB по выделению в кадре.",
-            "RESET THR — сброс порогов выбранного TARGET к значениям по умолчанию (двойное подтверждение).",
+        {"gates", "Vorota", {
+            "GATES - panel porogov i cvetov vorot (slaydery L/A/B min/max).",
+            "Slaydery L/A/B min/max - nastroyka diapazona cveta vybrannogo TARGET.",
+            "Klik po slayderu - izmenit znachenie; sohranyaetsya v saved_gates.json.",
+            "SAVE G1..G3 - otpravit obnovlennye cveta vorot na Pi (PUB 5557).",
+            "R/+/- - pereschet/sdvig porogov LAB po vydeleniyu v kadre.",
+            "RESET THR - sbros porogov vybrannogo TARGET k znacheniyam po umolchaniyu (dvoynoe podtverzhdenie).",
         }},
-        {"radar", "Радар", {
-            "RADAR — включить/выключить панель радара (окно RADAR).",
-            "Радар показывает найденные ворота: угол, дистанцию, роль OURS/OPP.",
-            "BIND FIELD — привязать камеру к полю (field_map.json).",
-            "POS — пресет позиции камеры: CENTER / OWN GOAL / MANUAL.",
+        {"radar", "Radar", {
+            "RADAR - vklyuchit/vyklyuchit panel radara (okno RADAR).",
+            "Radar pokazyvaet naydennye vorota: ugol, distanciyu, rol OURS/OPP.",
+            "BIND FIELD - privyazat kameru k polyu (field_map.json).",
+            "POS - preset pozicii kamery: CENTER / OWN GOAL / MANUAL.",
         }},
-        {"camera", "Камера", {
-            "CAM SET — настройки камеры (окно CAM SET).",
-            "Слайдеры exposure/brightness/... — UVC-контроли; диапазоны канонические.",
-            "SAFE DEFAULTS — сбросить настройки к безопасным значениям.",
-            "SAVE NOW — сохранить настройки локально (camera_settings.json).",
-            "SEND TO PI — отправить настройки на Pi (PUB 5559).",
-            "ROLE OURS/OPP — назначить роль выбранным воротам.",
-            "Масштаб окна CAM SET — перетащите край окна или +/- .",
+        {"camera", "Kamera", {
+            "CAM SET - nastroyki kamery (okno CAM SET).",
+            "Slaydery exposure/brightness/... - UVC-kontroli; diapazony kanonicheskie.",
+            "SAFE DEFAULTS - sbrosit nastroyki k bezopasnym znacheniyam.",
+            "SAVE NOW - sohranit nastroyki lokalno (camera_settings.json).",
+            "SEND TO PI - otpravit nastroyki na Pi (PUB 5559).",
+            "ROLE OURS/OPP - naznachit rol vybrannym vorotam.",
+            "Masshtab okna CAM SET - peretashchite kray okna ili +/- .",
         }},
-        {"hsv", "HSV маска", {
-            "HSV MASK — показать HSV-представление с масками ворот.",
-            "Маски ворот подсвечиваются цветами из saved_gates.json.",
+        {"hsv", "HSV maska", {
+            "HSV MASK - pokazat HSV-predstavlenie s maskami vorot.",
+            "Maski vorot okrasheny cvetami iz saved_gates.json.",
         }},
-        {"field", "Поле", {
-            "BIND FIELD — привязать камеру к полю по найденным воротам.",
-            "POS — пресет позиции: CENTER / OWN GOAL / MANUAL.",
-            "TARGET G1..G3 — выбрать ворота для привязки/калибровки.",
+        {"field", "Pole", {
+            "BIND FIELD - privyazat kameru k polyu po naydennym vorotam.",
+            "POS - preset pozicii: CENTER / OWN GOAL / MANUAL.",
+            "TARGET G1..G3 - vybrat vorota dlya privyazki/kalibrovki.",
         }},
-        {"status", "Статус", {
-            "Статус соединения с Pi и состояние захвата кадра.",
-            "STALE — статус Pi устарел (нет кадров > 2 с).",
-            "FPS — счётчик кадров в секунду (правый верхний угол).",
-            "Нижние слайдеры LAB отображают пороги выбранного TARGET G1..G3.",
+        {"status", "Status", {
+            "Status soedineniya s Pi i sostoyanie zahvata kadra.",
+            "PC UI NOW - mgnovennaya chastota obrabotki kadrov na PK.",
+            "PC UI AVG - srednyaya chastota za poslednie 0.5 s.",
+            "PI - metrika ot Raspberry Pi; PC ne podmenyaet PI.",
+            "STALE - status Pi ustarel (net kadrov > 2 s); metrika skryta.",
+            "UNAVAILABLE - net statusa ili sekcii; znachenie ne podstavlyaetsya.",
+            "Nizhnie slaydery LAB otobrazhayut porogi vybrannogo TARGET G1..G3.",
         }},
     };
     return kSections;

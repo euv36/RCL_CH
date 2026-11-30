@@ -68,7 +68,12 @@ int main() {
         "performance": {"average_fps_run": 11.5, "minimum_inter_frame_fps_run": 9.0,
             "inter_frame_ms": 87.0, "previous_frame_cycle_ms": 90.0,
             "vision_processing_ms": 17.0, "estimated_missed_frame_periods": 2,
-            "rss_mb": 81.5, "cpu_percent": 42.0},
+            "rss_mb": 81.5, "cpu_percent": 42.0,
+            "fps_now": 12.5, "fps_ema": 12.0, "average_publish_fps_run": 10.5,
+            "p1_low_fps_window": 8.0, "p1_low_window_samples": 1200,
+            "camera_read_ms": 9.0, "previous_publish_ms": 12.0,
+            "publish_failures_run": 0, "frames_processed_run": 1000,
+            "frames_published_run": 990, "resources_age_ms": 250},
         "gates": {"1": {"id": 1, "enabled": true, "found": true}}
     })";
     const auto diag = camera_cpp::laptop::parse_status_payload(diagnostics, now, now);
@@ -89,7 +94,129 @@ int main() {
     CAMERA_TEST_CHECK(diag.performance.estimated_missed_frame_periods == 2);
     CAMERA_TEST_CHECK(diag.performance.average_fps_run.has_value());
     CAMERA_TEST_CHECK(std::abs(*diag.performance.average_fps_run - 11.5F) < 0.001F);
+    CAMERA_TEST_CHECK(diag.performance.fps_now.has_value() &&
+                      std::abs(*diag.performance.fps_now - 12.5F) < 0.001F);
+    CAMERA_TEST_CHECK(diag.performance.fps_ema.has_value() &&
+                      std::abs(*diag.performance.fps_ema - 12.0F) < 0.001F);
+    CAMERA_TEST_CHECK(diag.performance.average_publish_fps_run.has_value() &&
+                      std::abs(*diag.performance.average_publish_fps_run - 10.5F) < 0.001F);
+    CAMERA_TEST_CHECK(diag.performance.p1_low_fps_window.has_value() &&
+                      std::abs(*diag.performance.p1_low_fps_window - 8.0F) < 0.001F);
+    CAMERA_TEST_CHECK(diag.performance.p1_low_window_samples == 1200);
+    CAMERA_TEST_CHECK(diag.performance.camera_read_ms.has_value() &&
+                      std::abs(*diag.performance.camera_read_ms - 9.0F) < 0.001F);
+    CAMERA_TEST_CHECK(diag.performance.previous_publish_ms.has_value() &&
+                      std::abs(*diag.performance.previous_publish_ms - 12.0F) < 0.001F);
+    CAMERA_TEST_CHECK(diag.performance.publish_failures_run == 0);
+    CAMERA_TEST_CHECK(diag.performance.frames_processed_run == 1000);
+    CAMERA_TEST_CHECK(diag.performance.frames_published_run == 990);
+    CAMERA_TEST_CHECK(diag.performance.resources_age_ms == 250);
     CAMERA_TEST_CHECK(diag.gates[0].found);
+
+    // M4: отсутствие новых ключей — nullopt, а не ноль.
+    const auto m4_missing = camera_cpp::laptop::parse_status_payload(R"({
+        "fps": 11.5, "src": "pi",
+        "performance": {"average_fps_run": 11.5}
+    })", now, now);
+    CAMERA_TEST_CHECK(m4_missing.valid);
+    CAMERA_TEST_CHECK(m4_missing.performance.present);
+    CAMERA_TEST_CHECK(m4_missing.performance.average_fps_run.has_value());
+    CAMERA_TEST_CHECK(!m4_missing.performance.fps_now.has_value());
+    CAMERA_TEST_CHECK(!m4_missing.performance.fps_ema.has_value());
+    CAMERA_TEST_CHECK(!m4_missing.performance.average_publish_fps_run.has_value());
+    CAMERA_TEST_CHECK(!m4_missing.performance.p1_low_fps_window.has_value());
+    CAMERA_TEST_CHECK(!m4_missing.performance.p1_low_window_samples.has_value());
+    CAMERA_TEST_CHECK(!m4_missing.performance.camera_read_ms.has_value());
+    CAMERA_TEST_CHECK(!m4_missing.performance.previous_publish_ms.has_value());
+    CAMERA_TEST_CHECK(!m4_missing.performance.publish_failures_run.has_value());
+    CAMERA_TEST_CHECK(!m4_missing.performance.frames_processed_run.has_value());
+    CAMERA_TEST_CHECK(!m4_missing.performance.frames_published_run.has_value());
+    CAMERA_TEST_CHECK(!m4_missing.performance.resources_age_ms.has_value());
+
+    // M4: нулевые измеренные значения сохраняются, отрицательные/битые — nullopt.
+    const auto m4_values = camera_cpp::laptop::parse_status_payload(R"({
+        "fps": 11.5,
+        "performance": {"fps_now": -1, "fps_ema": "bad",
+            "average_publish_fps_run": -2, "p1_low_fps_window": -3,
+            "p1_low_window_samples": -1, "camera_read_ms": -4,
+            "previous_publish_ms": -5, "publish_failures_run": 0,
+            "frames_processed_run": 0, "frames_published_run": 1.5,
+            "resources_age_ms": -6}
+    })", now, now);
+    CAMERA_TEST_CHECK(m4_values.valid);
+    CAMERA_TEST_CHECK(!m4_values.performance.fps_now.has_value());
+    CAMERA_TEST_CHECK(!m4_values.performance.fps_ema.has_value());
+    CAMERA_TEST_CHECK(!m4_values.performance.average_publish_fps_run.has_value());
+    CAMERA_TEST_CHECK(!m4_values.performance.p1_low_fps_window.has_value());
+    CAMERA_TEST_CHECK(!m4_values.performance.p1_low_window_samples.has_value());
+    CAMERA_TEST_CHECK(!m4_values.performance.camera_read_ms.has_value());
+    CAMERA_TEST_CHECK(!m4_values.performance.previous_publish_ms.has_value());
+    CAMERA_TEST_CHECK(m4_values.performance.publish_failures_run == 0);
+    CAMERA_TEST_CHECK(m4_values.performance.frames_processed_run == 0);
+    CAMERA_TEST_CHECK(!m4_values.performance.frames_published_run.has_value());
+    CAMERA_TEST_CHECK(!m4_values.performance.resources_age_ms.has_value());
+
+    // M4: p1 low и число сэмплов независимы; legacy root fps не подменяет метрики.
+    const auto p1_partial = camera_cpp::laptop::parse_status_payload(R"({
+        "fps": 9.75,
+        "performance": {"p1_low_fps_window": 8.0}
+    })", now, now);
+    CAMERA_TEST_CHECK(p1_partial.performance.p1_low_fps_window.has_value());
+    CAMERA_TEST_CHECK(!p1_partial.performance.p1_low_window_samples.has_value());
+    CAMERA_TEST_CHECK(std::abs(p1_partial.fps - 9.75F) < 0.001F);
+    const auto p1_samples_only = camera_cpp::laptop::parse_status_payload(R"({
+        "fps": 9.75,
+        "performance": {"p1_low_window_samples": 1200, "fps_now": 10.25}
+    })", now, now);
+    CAMERA_TEST_CHECK(!p1_samples_only.performance.p1_low_fps_window.has_value());
+    CAMERA_TEST_CHECK(p1_samples_only.performance.p1_low_window_samples == 1200);
+    CAMERA_TEST_CHECK(std::abs(*p1_samples_only.performance.fps_now - 10.25F) < 0.001F);
+    CAMERA_TEST_CHECK(std::abs(p1_samples_only.fps - 9.75F) < 0.001F);
+
+    // M2: optional field-region metadata fields.
+    const auto new_field_fields = camera_cpp::laptop::parse_status_payload(R"({
+        "fps": 1,
+        "field_region": {"enabled": true, "valid": true, "coverage": 0.5,
+            "candidate_pixels": 123, "processing_width": 160,
+            "processing_height": 90, "color_order": "BGR"}
+    })", now, now);
+    CAMERA_TEST_CHECK(new_field_fields.valid);
+    CAMERA_TEST_CHECK(new_field_fields.field_region.present);
+    CAMERA_TEST_CHECK(new_field_fields.field_region.candidate_pixels == 123);
+    CAMERA_TEST_CHECK(new_field_fields.field_region.processing_width == 160);
+    CAMERA_TEST_CHECK(new_field_fields.field_region.processing_height == 90);
+    CAMERA_TEST_CHECK(new_field_fields.field_region.color_order == "BGR");
+
+    // Old payload without the M2 fields stays valid and leaves them empty.
+    CAMERA_TEST_CHECK(diag.field_region.present);
+    CAMERA_TEST_CHECK(!diag.field_region.candidate_pixels.has_value());
+    CAMERA_TEST_CHECK(!diag.field_region.processing_width.has_value());
+    CAMERA_TEST_CHECK(!diag.field_region.processing_height.has_value());
+    CAMERA_TEST_CHECK(!diag.field_region.color_order.has_value());
+
+    // Wrong types/out-of-range values yield nullopt without dropping the status.
+    const auto wrong_new_fields = camera_cpp::laptop::parse_status_payload(R"({
+        "fps": 1,
+        "field_region": {"enabled": true, "coverage": 0.42,
+            "candidate_pixels": "123", "processing_width": -1,
+            "processing_height": 0, "color_order": 42}
+    })", now, now);
+    CAMERA_TEST_CHECK(wrong_new_fields.valid);
+    CAMERA_TEST_CHECK(!wrong_new_fields.field_region.candidate_pixels.has_value());
+    CAMERA_TEST_CHECK(!wrong_new_fields.field_region.processing_width.has_value());
+    CAMERA_TEST_CHECK(!wrong_new_fields.field_region.processing_height.has_value());
+    CAMERA_TEST_CHECK(!wrong_new_fields.field_region.color_order.has_value());
+    CAMERA_TEST_CHECK(wrong_new_fields.field_region.coverage.has_value());
+
+    const auto rgb_order = camera_cpp::laptop::parse_status_payload(
+        R"({"fps": 1, "field_region": {"color_order": "RGB"}})", now, now);
+    CAMERA_TEST_CHECK(rgb_order.field_region.color_order == "RGB");
+    const auto lower_order = camera_cpp::laptop::parse_status_payload(
+        R"({"fps": 1, "field_region": {"color_order": "bgr"}})", now, now);
+    CAMERA_TEST_CHECK(!lower_order.field_region.color_order.has_value());
+    const auto trailing_order = camera_cpp::laptop::parse_status_payload(
+        R"({"fps": 1, "field_region": {"color_order": "RGB "}})", now, now);
+    CAMERA_TEST_CHECK(!trailing_order.field_region.color_order.has_value());
 
     // Out-of-range значения становятся nullopt, но legacy status остаётся валидным.
     const std::string out_of_range = R"({
