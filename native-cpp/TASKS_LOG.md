@@ -269,3 +269,25 @@ Pi build/runtime, hardware camera and 24+ FPS remain unverified. Manual run used
 - Windows manual checklist not fully signed off; Pi build/runtime, hardware camera, thermal and 24+ FPS remain UNVERIFIED. No Pi/network actions; `saved_gates.json` untouched.
 - Follow-up fix: bottom LAB sliders were drawn as min/max overlaid on one row. Split into two rows (min above max per channel), moved `LAB (saved)`/`LAB (not calibrated)` legend beside the buttons. Added `bottom_slider_rects()` layout test (no overlaps, within 1280x720). Host build passed; full CTest 42/42 (31.34 s); screenshots at 1280x720/1024x576/1600x900 with saved gates show both rows separated and readable.
 
+
+## M6 Software Preparation / Readiness — 2026-11-30
+
+- Native execution approved by user. Executed Tasks 1–7 only in an isolated filesystem copy; supplied source tree has no `.git` metadata, so no Git branch/commit is claimed. Hardware Tasks 8–12 remain blocked.
+- Created M6 baseline/after and hardware scored-run templates plus evidence index under `docs/superpowers/templates/` and `docs/reports/m6/`.
+- M4/M5 source audit: confirmed p1 3000-sample maximum window, 100-sample minimum, worst-ceil-1% interval mean formula, 1 Hz cache and separate lifetime minimum inter-frame FPS. PI metrics remain separate from PC metrics; optional missing values remain N/A. Focused available host suites passed 3/3 (`status_builder`, `performance_metrics`, `status_panel_client`). `pi_zmq_loopback` / OpenCV UI tests were not built because native OpenCV and libzmq development packages are absent. No contract defect found; no code fix made.
+- Dataset audit: existing three JPEGs passed only the limited Python field-ROI evaluator; full M6 §5.3 detection quality remains UNVERIFIED. See `docs/reports/m6/benchmark-readiness.md` and `field-roi-fixture-diagnostic.json`.
+- Host verification: supplementary Linux x86_64 C++20 Release build passed for all configured targets; CTest 26 passed, 1 skipped of 27. Targeted ASan/UBSan tests passed 3/3. Windows MSYS2 UCRT64 `windows-release` not run; full sanitizer suite not completed; clang-tidy not installed. Logs: `docs/reports/m6/evidence/`.
+- Baseline: sorted source SHA-256 manifest (172 entries) and approved input hashes recorded. No repeatable native full-pipeline or comparable component profile is available: `OFFLINE FULL-PIPELINE PROFILE: UNAVAILABLE`.
+- Optimization: `OPTIMIZATION: NOT PERFORMED — NO COMPARABLE PROFILE`; no production source, tests, CMake or runtime configuration changed.
+- Readiness: `SOFTWARE READINESS: BLOCKED` pending Windows Release verification, unavailable OpenCV/libzmq-gated tests, sufficient labelled quality data and independent readiness review. Native self-review is not an independent review. Pi/hardware/real-camera/CAM SET/FPS evidence remains BLOCKED or UNVERIFIED.
+- Detailed execution evidence: `docs/reports/m6/software-readiness.md`; verification record appended to `docs/VERIFICATION.md`.
+- Final template self-review caught and corrected a documentation-only mismatch: M6 template stage timing columns now use the actual M4 JSON names (`color_conversion`, `field_region`, `mask`, `connected_components`, `cluster`, `total`) from `service_main.cpp`; no specification or runtime contract was changed.
+
+### M6 independent readiness review — 2026-11-30
+
+- Independent reviewer (separate session, not the M6 author) reviewed packet `RCL_M6_SOFTWARE_READINESS_NATIVE_2026-11-30.zip`, SHA-256 `385583078B4008B188ECD29EF4C01A256DAD96269DFE9CA1D9FFA79847C68B16`: verdict `APPROVED`, 0 Critical / 0 Important / 5 Minor. Report: `docs/reports/code-reviews/2026-11-30-m6-software-readiness-review.md`.
+- Identity checks: packet `SHA256SUMS.txt` clean; spec hash matches `approved-inputs.sha256`; source manifest 172/172 entries verified against the active tree — 167 byte-identical, 5 differ only by CRLF→LF and are content-identical to the input archive. `TASKS_LOG.md` and `docs/VERIFICATION.md` confirmed append-only. Approved plan hash refers to pre-execution plan text (plan is a living document).
+- Windows host verification performed by the reviewer: MSYS2 UCRT64, GCC 16.2.0, CMake 4.5.1, Release C++20, OpenCV 5.0.0, libzmq 4.3.5. Configure/build PASS; full CTest **42/42 passed** in 28.86 s, including `performance_metrics`, `pi_zmq_loopback`, `status_panel_client`, `opencv_app`, `tracking`, `gate_cluster`. Logs and hashes: `docs/reports/m6/evidence/windows-ucrt64-review/`.
+- Software gate updated in `docs/reports/m6/software-readiness.md` to **`SOFTWARE READINESS: READY_FOR_HARDWARE`**; plan Task 2/4/7 statuses and the Software Readiness checkpoint updated accordingly.
+- Unchanged: `DETECTION QUALITY: UNVERIFIED`; Pi ARM64 build/runtime, real camera, CAM SET device readback, thermal behavior, sustained 24+ FPS and robot load remain `BLOCKED`/`UNVERIFIED`; `M6: ACCEPTED` is not claimed. No production source, tests, CMake, runtime configuration or calibration file was changed.
+- M6 packet documents applied to the active tree on 2026-11-30: spec, plan, both templates and `docs/reports/m6/`.

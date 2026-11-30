@@ -1,0 +1,97 @@
+[  1%] Building CXX object CMakeFiles/kCameraCppLaptopDependencyGateTest.dir/tests/laptop/dependency_gate_test.cpp.o
+[  2%] Building CXX object src/CMakeFiles/kCameraCppSmoke.dir/common/smoke.cpp.o
+[  3%] Building CXX object src/CMakeFiles/kCameraCppSmokeTest.dir/__/tests/common/smoke_test.cpp.o
+[ 12%] Built target camera_common
+[ 13%] Linking CXX executable kCameraCppLaptopDependencyGateTest
+[ 15%] Building CXX object src/CMakeFiles/camera_laptop_core.dir/laptop/state.cpp.o
+[ 16%] Linking CXX executable kCameraCppSmoke
+[ 16%] Built target kCameraCppLaptopDependencyGateTest
+[ 17%] Linking CXX executable kCameraCppSmokeTest
+[ 20%] Built target camera_laptop_status
+[ 20%] Built target kCameraCppSmokeTest
+[ 20%] Built target kCameraCppSmoke
+[ 22%] Building CXX object src/CMakeFiles/camera_laptop_core.dir/laptop/source_controller.cpp.o
+[ 23%] Building CXX object src/CMakeFiles/camera_vision.dir/vision/distance.cpp.o
+[ 24%] Building CXX object src/CMakeFiles/camera_laptop_record_options.dir/laptop/record_options.cpp.o
+[ 25%] Building CXX object src/CMakeFiles/camera_laptop_core.dir/laptop/clipboard_text.cpp.o
+[ 26%] Building CXX object src/CMakeFiles/camera_laptop_core.dir/laptop/panels.cpp.o
+[ 27%] Linking CXX static library libcamera_laptop_record_options.a
+[ 27%] Built target camera_laptop_record_options
+[ 29%] Building CXX object src/CMakeFiles/camera_vision.dir/vision/hsv_color.cpp.o
+[ 30%] Building CXX object src/CMakeFiles/kCameraCppAtomicFileTest.dir/__/tests/common/atomic_file_test.cpp.o
+[ 31%] Building CXX object src/CMakeFiles/camera_laptop_core.dir/laptop/help_ru.cpp.o
+[ 32%] Building CXX object src/CMakeFiles/camera_vision.dir/vision/gate_cluster.cpp.o
+[ 33%] Building CXX object src/CMakeFiles/kCameraCppJsonConfigTest.dir/__/tests/common/json_config_test.cpp.o
+[ 34%] Building CXX object src/CMakeFiles/camera_laptop_core.dir/laptop/radar_panel.cpp.o
+[ 36%] Building CXX object src/CMakeFiles/camera_laptop_core.dir/laptop/cam_settings_panel.cpp.o
+[ 37%] Building CXX object src/CMakeFiles/camera_laptop_core.dir/laptop/theme.cpp.o
+[ 38%] Building CXX object src/CMakeFiles/camera_laptop_core.dir/laptop/gate_status.cpp.o
+[ 39%] Linking CXX static library libcamera_vision.a
+[ 39%] Built target camera_vision
+[ 45%] Built target camera_pi_logic
+[ 46%] Building CXX object src/CMakeFiles/kCameraCppGateStoreTest.dir/__/tests/common/gate_store_test.cpp.o
+[ 47%] Linking CXX static library libcamera_laptop_core.a
+[ 48%] Linking CXX executable kCameraCppAtomicFileTest
+[ 48%] Built target camera_laptop_core
+[ 48%] Built target kCameraCppAtomicFileTest
+[ 50%] Building CXX object src/CMakeFiles/kCameraCppFieldMapTest.dir/__/tests/common/field_map_test.cpp.o
+[ 51%] Building CXX object src/CMakeFiles/kCameraCppCamSettingsConfigTest.dir/__/tests/common/cam_settings_config_test.cpp.o
+[ 52%] Linking CXX executable kCameraCppCamSettingsConfigTest
+[ 52%] Built target kCameraCppCamSettingsConfigTest
+[ 53%] Building CXX object src/CMakeFiles/kCameraCppHsvColorTest.dir/__/tests/vision/hsv_color_test.cpp.o
+[ 54%] Linking CXX executable kCameraCppHsvColorTest
+[ 55%] Linking CXX executable kCameraCppJsonConfigTest
+[ 55%] Built target kCameraCppHsvColorTest
+[ 56%] Building CXX object src/CMakeFiles/kCameraCppGateClusterTest.dir/__/tests/vision/gate_cluster_test.cpp.o
+[ 56%] Built target kCameraCppJsonConfigTest
+[ 58%] Building CXX object src/CMakeFiles/kCameraCppDistanceTest.dir/__/tests/vision/distance_test.cpp.o
+[ 59%] Linking CXX executable kCameraCppGateClusterTest
+[ 59%] Built target kCameraCppGateClusterTest
+[ 60%] Building CXX object src/CMakeFiles/kCameraCppParityRunner.dir/__/tests/parity/parity_runner.cpp.o
+[ 61%] Linking CXX executable kCameraCppParityRunner
+[ 61%] Built target kCameraCppParityRunner
+[ 62%] Building CXX object src/CMakeFiles/kCameraCppClusterParity.dir/__/tests/parity/cluster_parity.cpp.o
+[ 63%] Linking CXX executable kCameraCppDistanceTest
+[ 63%] Built target kCameraCppDistanceTest
+[ 65%] Building CXX object src/CMakeFiles/kCameraCppClipboardTest.dir/__/tests/laptop/clipboard_test.cpp.o
+[ 66%] Linking CXX executable kCameraCppClipboardTest
+[ 66%] Built target kCameraCppClipboardTest
+[ 67%] Building CXX object src/CMakeFiles/kCameraCppSourceControllerTest.dir/__/tests/laptop/source_controller_test.cpp.o
+[ 68%] Linking CXX executable kCameraCppFieldMapTest
+[ 68%] Built target kCameraCppFieldMapTest
+[ 69%] Building CXX object src/CMakeFiles/kCameraCppHelpRuTest.dir/__/tests/laptop/help_ru_test.cpp.o
+[ 70%] Linking CXX executable kCameraCppClusterParity
+[ 72%] Linking CXX executable kCameraCppSourceControllerTest
+[ 73%] Linking CXX executable kCameraCppGateStoreTest
+[ 73%] Built target kCameraCppClusterParity
+[ 73%] Built target kCameraCppSourceControllerTest
+[ 73%] Built target kCameraCppGateStoreTest
+[ 76%] Built target kCameraCppStatusPanelClientTest
+[ 76%] Building CXX object src/CMakeFiles/kCameraCppGateStatusTest.dir/__/tests/laptop/gate_status_test.cpp.o
+[ 77%] Building CXX object src/CMakeFiles/kCameraCppCameraRecordOptionsTest.dir/__/tests/laptop/camera_record_test.cpp.o
+[ 79%] Building CXX object src/CMakeFiles/kCameraCppLayoutSmokeTest.dir/__/tests/laptop/layout_smoke_test.cpp.o
+[ 80%] Linking CXX executable kCameraCppCameraRecordOptionsTest
+[ 81%] Linking CXX executable kCameraCppLayoutSmokeTest
+[ 81%] Built target kCameraCppCameraRecordOptionsTest
+[ 82%] Building CXX object src/CMakeFiles/kCameraCppRadarPanelTest.dir/__/tests/laptop/radar_panel_test.cpp.o
+[ 83%] Linking CXX executable kCameraCppGateStatusTest
+[ 83%] Built target kCameraCppLayoutSmokeTest
+[ 84%] Building CXX object src/CMakeFiles/kCameraCppCamSettingsPanelTest.dir/__/tests/laptop/cam_settings_panel_test.cpp.o
+[ 86%] Linking CXX executable kCameraCppHelpRuTest
+[ 86%] Built target kCameraCppHelpRuTest
+[ 87%] Building CXX object src/CMakeFiles/kCameraCppThemeTest.dir/__/tests/laptop/theme_test.cpp.o
+[ 87%] Built target kCameraCppGateStatusTest
+[ 89%] Built target kCameraCppStatusBuilderTest
+[ 90%] Building CXX object src/CMakeFiles/kCameraCppCamSettingsTest.dir/__/tests/pi_camera/cam_settings_test.cpp.o
+[ 91%] Linking CXX executable kCameraCppCamSettingsPanelTest
+[ 91%] Built target kCameraCppCamSettingsPanelTest
+[ 93%] Building CXX object src/CMakeFiles/kCameraCppSerialLinkTest.dir/__/tests/pi_camera/serial_link_test.cpp.o
+[ 94%] Linking CXX executable kCameraCppRadarPanelTest
+[ 95%] Linking CXX executable kCameraCppThemeTest
+[ 95%] Built target kCameraCppRadarPanelTest
+[ 95%] Built target kCameraCppThemeTest
+[ 97%] Built target kCameraCppPerformanceMetricsTest
+[ 98%] Linking CXX executable kCameraCppSerialLinkTest
+[ 98%] Built target kCameraCppSerialLinkTest
+[100%] Linking CXX executable kCameraCppCamSettingsTest
+[100%] Built target kCameraCppCamSettingsTest

@@ -1,0 +1,63 @@
+Internal ctest changing into directory: /mnt/data/rcl_work/native-cpp/build-m6-linux-release
+Test project /mnt/data/rcl_work/native-cpp/build-m6-linux-release
+      Start  1: laptop_dependency_gate
+ 1/27 Test  #1: laptop_dependency_gate ...........***Skipped   0.00 sec
+      Start  2: common_smoke_binary
+ 2/27 Test  #2: common_smoke_binary ..............   Passed    0.00 sec
+      Start  3: atomic_file
+ 3/27 Test  #3: atomic_file ......................   Passed    0.01 sec
+      Start  4: json_config
+ 4/27 Test  #4: json_config ......................   Passed    0.01 sec
+      Start  5: status_builder
+ 5/27 Test  #5: status_builder ...................   Passed    0.00 sec
+      Start  6: cam_settings
+ 6/27 Test  #6: cam_settings .....................   Passed    0.00 sec
+      Start  7: serial_link
+ 7/27 Test  #7: serial_link ......................   Passed    0.00 sec
+      Start  8: performance_metrics
+ 8/27 Test  #8: performance_metrics ..............   Passed    0.00 sec
+      Start  9: gate_store
+ 9/27 Test  #9: gate_store .......................   Passed    0.02 sec
+      Start 10: field_map
+10/27 Test #10: field_map ........................   Passed    0.01 sec
+      Start 11: cam_settings_config
+11/27 Test #11: cam_settings_config ..............   Passed    0.01 sec
+      Start 12: hsv_color
+12/27 Test #12: hsv_color ........................   Passed    0.00 sec
+      Start 13: gate_cluster
+13/27 Test #13: gate_cluster .....................   Passed    0.00 sec
+      Start 14: distance
+14/27 Test #14: distance .........................   Passed    0.00 sec
+      Start 15: hsv_parity
+15/27 Test #15: hsv_parity .......................   Passed    0.00 sec
+      Start 16: cluster_parity
+16/27 Test #16: cluster_parity ...................   Passed    0.00 sec
+      Start 17: common_smoke
+17/27 Test #17: common_smoke .....................   Passed    0.00 sec
+      Start 18: clipboard
+18/27 Test #18: clipboard ........................   Passed    0.00 sec
+      Start 19: source_controller
+19/27 Test #19: source_controller ................   Passed    0.00 sec
+      Start 20: help_ru
+20/27 Test #20: help_ru ..........................   Passed    0.00 sec
+      Start 21: gate_status
+21/27 Test #21: gate_status ......................   Passed    0.00 sec
+      Start 22: status_panel_client
+22/27 Test #22: status_panel_client ..............   Passed    0.00 sec
+      Start 23: camera_record_options
+23/27 Test #23: camera_record_options ............   Passed    0.00 sec
+      Start 24: layout_smoke
+24/27 Test #24: layout_smoke .....................   Passed    0.00 sec
+      Start 25: radar_panel
+25/27 Test #25: radar_panel ......................   Passed    0.00 sec
+      Start 26: cam_settings_panel
+26/27 Test #26: cam_settings_panel ...............   Passed    0.00 sec
+      Start 27: theme
+27/27 Test #27: theme ............................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 27
+
+Total Test time (real) =   0.14 sec
+
+The following tests did not run:
+	  1 - laptop_dependency_gate (Skipped)

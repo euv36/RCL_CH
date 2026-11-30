@@ -304,3 +304,70 @@ Independent review: 0 Critical, 3 Important, 8 Minor. Fixed in one pass:
 - Deferred minors recorded in the session ledger: resource age without values; hard-coded loopback line bound; missing cycle/publish invariant test; non-finite `dt` not filtered; test-state counters not asserted; legacy root `fps`/fallback not asserted on the wire; dead `started_`/unused include.
 - Ruling: `p1_low_window_samples` counts valid `dt` entries, not `frames_processed - 1`; differs only when `dt <= 0` is rejected and is the more honest count.
 - Pi build/runtime, hardware camera, thermal, sustained FPS and 24+ FPS remain unverified.
+## M6 Software Preparation / Readiness — 2026-11-30
+
+Execution mode: Native, approved by user. Scope executed: Tasks 1–7 only. Work performed in an isolated filesystem copy because the supplied source tree has no `.git` metadata; no Git history or commit is claimed. Hardware Tasks 8–12 were not executed.
+
+### Task 1 — Evidence templates
+
+Created `docs/superpowers/templates/m6-baseline-after-report.md`, `docs/superpowers/templates/m6-hardware-scored-run.md`, and `docs/reports/m6/README.md`. Templates preserve M4 metric names, M1/M5 missing-value and PI/PC separation semantics, and require a fresh `camera_service` process and metrics instance for each scored run.
+
+### Task 2 — M4/M5 source and test audit
+
+Reviewed `PerformanceMetrics`, the service JSON publisher, M1 status parser, M5 PI/PC formatting and their owning tests. Confirmed M4 p1 uses up to 3000 valid intervals, requires at least 100, computes the mean of the worst `ceil(1% * M)` intervals and converts with `1000 / mean_dt_ms`; its cached value is recomputed at no more than 1 Hz. `minimum_inter_frame_fps_run` remains a separate lifetime minimum. Optional values remain absent/`N/A`; PI UI metrics and PC-local metrics have separate sources.
+
+Focused available Linux host tests: `status_builder`, `performance_metrics`, `status_panel_client` — 3/3 passed. `pi_zmq_loopback` and OpenCV-gated `opencv_app` could not be built because native OpenCV and libzmq development dependencies are absent. A one-off temporary formatter helper passed PI/PC source-separation checks, but its source was not retained; it is advisory only and not a reproducible project test. No contract defect was reproduced; no source/test fix was made.
+
+### Task 3 — Detection benchmark readiness
+
+Audited the three supplied 1920×1080 JPEG fixtures and their manifest. Ran `python tools/evaluate_field_region_samples.py --json`; all three limited ROI diagnostics passed (blue ROI retention 100% in all three; yellow ROI retention 97.23% in the third; outside-corner occupancy 0%). This is not a full detection-quality benchmark. Gate instance precision/recall, G1/G2 identity sequences, temporal fragment/occlusion semantics, confidence/provenance and G3/ball labels remain missing. `DETECTION QUALITY: UNVERIFIED`. Raw output: `docs/reports/m6/field-roi-fixture-diagnostic.json`.
+
+### Task 4 — Host build and static-analysis evidence
+
+The active execution environment is Linux x86_64, GNU g++ 14.2.0, CMake 3.31.6, Python 3.13.5, Python OpenCV wheel 4.13.0. Native OpenCV C++ development files, libzmq development files and clang-tidy are unavailable; Windows MSYS2 UCRT64 is not present.
+
+Supplementary Linux C++20 Release configuration/build succeeded for all targets configured with the available dependencies. CTest: 26 passed, 1 skipped of 27 (`laptop_dependency_gate`). The Windows `windows-release` preset and complete OpenCV/ZeroMQ/UI target matrix were not run. Focused ASan/UBSan-instrumented builds and CTest for `status_builder`, `performance_metrics`, `status_panel_client`: 3/3 passed. The full sanitizer build/suite was not completed. `clang-tidy` was checked and is `NOT RUN — executable not installed`. Full logs and environment inventory are under `docs/reports/m6/evidence/`.
+
+### Task 5 — Baseline/profile feasibility
+
+Created sorted SHA-256 source manifest with 172 entries and separately hashed approved M6 spec/plan at execution entry. Documented existing timing boundaries and their aggregation limits in `docs/reports/m6/baseline-after/host-software-baseline.md`. The three static JPEGs and Python ROI evaluator are not a repeatable native full-pipeline replay; no narrower comparable native component profile was available. `OFFLINE FULL-PIPELINE PROFILE: UNAVAILABLE`.
+
+### Task 6 — Optimization disposition
+
+`OPTIMIZATION: NOT PERFORMED — NO COMPARABLE PROFILE`. No production optimization was selected or performed. This follows the approved plan's no-change path; no production source, tests, CMake or runtime configuration were changed.
+
+### Task 7 — Readiness decision
+
+`SOFTWARE READINESS: BLOCKED`. Reasons: required Windows MSYS2 UCRT64 Release build/full CTest not run; OpenCV/libzmq-gated integration and UI tests unavailable in this environment; adequate labelled detection-quality dataset is missing; independent readiness review was not performed. The Native executor performed a self-review only; no independent reviewer/subagent was available. Hardware evidence remains `BLOCKED` / `UNVERIFIED`; there is no Pi build, real camera, CAM SET device readback or sustained FPS claim.
+
+Evidence index: `docs/reports/m6/README.md`; detailed matrix: `docs/reports/m6/software-readiness.md`. No M1–M5 spec/plan, M6 spec, production source, test source, CMake file, runtime setting or calibration file was changed.
+
+M6 documentation self-review additionally compared template timing column names with the actual `vision_timing_ms` publisher in `service_main.cpp`. A shorthand-name mismatch in the newly created templates was corrected to the exact JSON keys (`color_conversion`, `field_region`, `mask`, `connected_components`, `cluster`, `total`). No source/specification contract was modified.
+
+## M6 independent readiness review — 2026-11-30
+
+Independent reviewer: separate session, not the M6 author. Verdict `APPROVED` (0 Critical / 0 Important / 5 Minor). Report: `docs/reports/code-reviews/2026-11-30-m6-software-readiness-review.md`.
+
+### Package identity
+
+- ZIP SHA-256 `385583078B4008B188ECD29EF4C01A256DAD96269DFE9CA1D9FFA79847C68B16` matches the supplied `.sha256`.
+- `SHA256SUMS.txt`: 25 entries, 0 mismatch/missing.
+- `approved-inputs.sha256`: spec hash matches the spec file; plan hash refers to the pre-execution plan text, which was not preserved (Minor M-2). Execution-progress edits are summarized in `change-summary.md`.
+- `source-manifest.sha256`: 172/172 scope entries reachable in the active tree; 167 byte-identical, 5 differ only by CRLF→LF (`atomic_file_test.cpp`, `json_config_test.cpp`, `opencv_app_test.cpp`, `hsv_color_test.cpp`, `third_party/nlohmann/json.hpp`) and are content-identical to the input archive. Policy documented in `docs/reports/m6/README.md` (Minor M-1).
+- Append-only checked: active `TASKS_LOG.md` (271 lines) and `docs/VERIFICATION.md` (306 lines) were prefixes of the packet versions.
+
+### Contract checks
+
+- `PerformanceMetrics`: 3000-sample maximum window, 100-sample minimum, `k = ceil(0.01 * M)` worst-interval mean, `1000 / mean_dt_ms`, cached at most 1 Hz; `minimum_inter_frame_fps_run` separate.
+- `service_main.cpp`: additive `vision_timing_ms` keys and `performance` keys `p1_low_fps_window`, `p1_low_window_samples`, `average_publish_fps_run`; legacy root `fps` unchanged.
+- `status_panel_client` / `ui_status`: missing PI metrics remain absent/`N/A`; no legacy-root fallback; PC metrics separate.
+- `tests/laptop/opencv_app_test.cpp` asserts PI NOW/EMA/AVG/MIN/P1, `N/A` and PC NOW/AVG; passed on Windows.
+- Three JPEG fixtures and `manifest.json` hashes match `benchmark-readiness.md`; the Python ROI evaluator was reproduced with identical coverage/retention.
+
+### Windows host verification
+
+MSYS2 UCRT64, GCC 16.2.0, CMake/CTest 4.5.1, Release, C++20, OpenCV 5.0.0, libzmq 4.3.5, `BUILD_TESTING=ON`, `CMAKE_PREFIX_PATH=C:/msys64/ucrt64`. Equivalent to `windows-release` for generator/type/prefix; `CAMERA_CPP_WERROR` not set. Configure/build exit 0; `camera_ui.exe`, `camera_service.exe` and all test targets built. Full CTest: **42/42 passed**, 0 skipped, 28.86 s, including `opencv_app`, `pi_zmq_loopback`, `performance_metrics`, `status_panel_client`, `tracking`, `gate_cluster`. Logs and hashes: `docs/reports/m6/evidence/windows-ucrt64-review/`.
+
+### Updated status
+
+`SOFTWARE READINESS: READY_FOR_HARDWARE` (software gate). `DETECTION QUALITY: UNVERIFIED`; `PI BUILD`, `PI RUNTIME`, `CAMERA HARDWARE`, `CAM SET readback`, `SUSTAINED PERFORMANCE`, `ROBOT LOAD` remain `BLOCKED`/`UNVERIFIED`; `M6: ACCEPTED` not claimed. Full sanitizer suite and `clang-tidy` remain not completed. No production source, test, CMake, runtime or calibration change was made by the review or by applying the packet.

@@ -1,0 +1,15 @@
+# M6 M5 UI status formatter source-separation smoke
+
+Status: PASS (one-off host helper; advisory evidence only)
+
+Scope checked:
+- Pi NOW / AVG / P1 rows are populated from the Pi performance status object.
+- Missing Pi metrics remain N/A rather than falling back to legacy root `fps`.
+- PC-local NOW / AVG remain separate from Pi metrics.
+
+Method: a temporary, non-repository helper was compiled against the available `camera_laptop_status` and `camera_common` static libraries and called `make_pi_ui()` / `make_pc_ui()` with populated, missing and legacy-only status values. All assertions passed.
+
+Limitations:
+- Helper source/binary was temporary and was not retained as a project test.
+- This does not replace the OpenCV-gated `opencv_app` UI test, which could not be configured because native OpenCV development dependencies are absent.
+- This is not a Windows UI runtime test and does not establish Pi/wire/runtime evidence.
