@@ -1,0 +1,34 @@
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Performing Test CAMERA_CPP_CXX_STANDARD_FEATURE_CHECK
+-- Performing Test CAMERA_CPP_CXX_STANDARD_FEATURE_CHECK - Success
+-- camera_cpp language standard: C++20
+CMake Warning at cmake/Dependencies.cmake:83 (message):
+  OpenCV not found.  Vision/Pi targets will be unavailable until OpenCV is
+  installed (set OpenCV_DIR or CMAKE_PREFIX_PATH to the matching toolchain
+  prefix).
+Call Stack (most recent call first):
+  cmake/Dependencies.cmake:146 (_camera_cpp_dependency_message)
+  CMakeLists.txt:28 (include)
+
+
+CMake Warning at cmake/Dependencies.cmake:83 (message):
+  libzmq not found.  Pi/laptop messaging targets will be unavailable until
+  libzmq is installed (set ZMQ_DIR or CMAKE_PREFIX_PATH to the matching
+  toolchain prefix).
+Call Stack (most recent call first):
+  cmake/Dependencies.cmake:201 (_camera_cpp_dependency_message)
+  CMakeLists.txt:28 (include)
+
+
+-- [laptop] deps missing; laptop target skipped (see third_party/THIRD_PARTY.md)
+-- Configuring done (2.2s)
+-- Generating done (0.1s)
+-- Build files have been written to: /mnt/data/rcl_work/native-cpp/build-m6-san

@@ -1,0 +1,16 @@
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Performing Test CAMERA_CPP_CXX_STANDARD_FEATURE_CHECK
+-- Performing Test CAMERA_CPP_CXX_STANDARD_FEATURE_CHECK - Success
+-- camera_cpp language standard: C++20
+-- [laptop] deps missing; laptop target skipped (see third_party/THIRD_PARTY.md)
+-- Configuring done (1.6s)
+-- Generating done (0.1s)
+-- Build files have been written to: /tmp/rcl-m7-asan

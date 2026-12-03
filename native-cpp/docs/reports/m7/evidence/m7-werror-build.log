@@ -1,0 +1,16 @@
+[ 58%] Built target camera_common
+[100%] Built target camera_robot_pose
+[ 50%] Built target camera_common
+[ 85%] Built target camera_robot_pose
+[100%] Built target kCameraCppFieldGeometryProfileTest
+[ 50%] Built target camera_common
+[ 85%] Built target camera_robot_pose
+[100%] Built target kCameraCppCameraObservationTest
+[100%] Built target kCameraCppRobotPoseTypesTest
+[100%] Built target kCameraCppWheelOdometrySourceInterfaceTest
+[ 50%] Built target camera_common
+[ 85%] Built target camera_robot_pose
+[100%] Built target kCameraCppLocalizationLifecycleTest
+[ 50%] Built target camera_common
+[ 85%] Built target camera_robot_pose
+[100%] Built target kCameraCppRobotPoseStatusSerializerTest

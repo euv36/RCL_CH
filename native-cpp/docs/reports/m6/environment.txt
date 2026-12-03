@@ -1,0 +1,17 @@
+Execution environment:
+Linux 91ab8dd35b1a 6.18.57 #1 SMP Tue Oct 20 21:56:04 UTC 2026 x86_64 GNU/Linux
+g++ (Debian 14.2.0-19) 14.2.0
+cmake version 3.31.6
+Python 3.13.5
+Python OpenCV 4.13.0
+pkg-config opencv4:
+Package opencv4 was not found in the pkg-config search path.
+Perhaps you should add the directory containing `opencv4.pc'
+to the PKG_CONFIG_PATH environment variable
+Package 'opencv4', required by 'virtual:world', not found
+pkg-config libzmq:
+Package libzmq was not found in the pkg-config search path.
+Perhaps you should add the directory containing `libzmq.pc'
+to the PKG_CONFIG_PATH environment variable
+Package 'libzmq', required by 'virtual:world', not found
+clang-tidy:

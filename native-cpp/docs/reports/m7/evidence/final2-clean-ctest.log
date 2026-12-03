@@ -1,0 +1,95 @@
+Internal ctest changing into directory: /mnt/data/m7_continue/build-final-clean
+Test project /mnt/data/m7_continue/build-final-clean
+      Start  1: laptop_dependency_gate
+ 1/43 Test  #1: laptop_dependency_gate ............***Skipped   0.00 sec
+      Start  2: field_geometry_profile
+ 2/43 Test  #2: field_geometry_profile ............   Passed    0.00 sec
+      Start  3: field_geometry_profile_json
+ 3/43 Test  #3: field_geometry_profile_json .......   Passed    0.00 sec
+      Start  4: field_geometry_profile_store
+ 4/43 Test  #4: field_geometry_profile_store ......   Passed    0.01 sec
+      Start  5: camera_observation
+ 5/43 Test  #5: camera_observation ................   Passed    0.00 sec
+      Start  6: robot_pose_types
+ 6/43 Test  #6: robot_pose_types ..................   Passed    0.00 sec
+      Start  7: wheel_odometry_source_interface
+ 7/43 Test  #7: wheel_odometry_source_interface ...   Passed    0.00 sec
+      Start  8: robot_setup_session
+ 8/43 Test  #8: robot_setup_session ...............   Passed    0.00 sec
+      Start  9: boundary_clearance
+ 9/43 Test  #9: boundary_clearance ................   Passed    0.00 sec
+      Start 10: global_field_localizer
+10/43 Test #10: global_field_localizer ............   Passed    0.00 sec
+      Start 11: imu_heading
+11/43 Test #11: imu_heading .......................   Passed    0.00 sec
+      Start 12: pose_estimator
+12/43 Test #12: pose_estimator ....................   Passed    0.00 sec
+      Start 13: global_localization_consensus
+13/43 Test #13: global_localization_consensus .....   Passed    0.00 sec
+      Start 14: autonomous_pose_pipeline
+14/43 Test #14: autonomous_pose_pipeline ..........   Passed    0.00 sec
+      Start 15: localization_lifecycle
+15/43 Test #15: localization_lifecycle ............   Passed    0.00 sec
+      Start 16: robot_pose_status_serializer
+16/43 Test #16: robot_pose_status_serializer ......   Passed    0.00 sec
+      Start 17: common_smoke_binary
+17/43 Test #17: common_smoke_binary ...............   Passed    0.00 sec
+      Start 18: sha256
+18/43 Test #18: sha256 ............................   Passed    0.00 sec
+      Start 19: atomic_file
+19/43 Test #19: atomic_file .......................   Passed    0.01 sec
+      Start 20: json_config
+20/43 Test #20: json_config .......................   Passed    0.01 sec
+      Start 21: status_builder
+21/43 Test #21: status_builder ....................   Passed    0.00 sec
+      Start 22: cam_settings
+22/43 Test #22: cam_settings ......................   Passed    0.00 sec
+      Start 23: serial_link
+23/43 Test #23: serial_link .......................   Passed    0.00 sec
+      Start 24: performance_metrics
+24/43 Test #24: performance_metrics ...............   Passed    0.00 sec
+      Start 25: gate_store
+25/43 Test #25: gate_store ........................   Passed    0.02 sec
+      Start 26: field_map
+26/43 Test #26: field_map .........................   Passed    0.01 sec
+      Start 27: cam_settings_config
+27/43 Test #27: cam_settings_config ...............   Passed    0.01 sec
+      Start 28: hsv_color
+28/43 Test #28: hsv_color .........................   Passed    0.00 sec
+      Start 29: gate_cluster
+29/43 Test #29: gate_cluster ......................   Passed    0.00 sec
+      Start 30: distance
+30/43 Test #30: distance ..........................   Passed    0.00 sec
+      Start 31: hsv_parity
+31/43 Test #31: hsv_parity ........................   Passed    0.00 sec
+      Start 32: cluster_parity
+32/43 Test #32: cluster_parity ....................   Passed    0.00 sec
+      Start 33: common_smoke
+33/43 Test #33: common_smoke ......................   Passed    0.00 sec
+      Start 34: clipboard
+34/43 Test #34: clipboard .........................   Passed    0.00 sec
+      Start 35: source_controller
+35/43 Test #35: source_controller .................   Passed    0.00 sec
+      Start 36: help_ru
+36/43 Test #36: help_ru ...........................   Passed    0.00 sec
+      Start 37: gate_status
+37/43 Test #37: gate_status .......................   Passed    0.00 sec
+      Start 38: status_panel_client
+38/43 Test #38: status_panel_client ...............   Passed    0.00 sec
+      Start 39: camera_record_options
+39/43 Test #39: camera_record_options .............   Passed    0.00 sec
+      Start 40: layout_smoke
+40/43 Test #40: layout_smoke ......................   Passed    0.00 sec
+      Start 41: radar_panel
+41/43 Test #41: radar_panel .......................   Passed    0.00 sec
+      Start 42: cam_settings_panel
+42/43 Test #42: cam_settings_panel ................   Passed    0.00 sec
+      Start 43: theme
+43/43 Test #43: theme .............................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 43
+
+Total Test time (real) =   0.16 sec
+
+The following tests did not run:
+	  1 - laptop_dependency_gate (Skipped)

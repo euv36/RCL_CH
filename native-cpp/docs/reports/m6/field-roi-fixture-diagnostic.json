@@ -1,0 +1,62 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "file": "field_01_blue_gate_upper_left.jpg",
+      "lab_a_mode": 116,
+      "lab_b_mode": 154,
+      "coverage": 0.48289496527777775,
+      "boundary_margin_px": 24,
+      "annotated_blue_gate_roi": [
+        102,
+        6,
+        64,
+        69
+      ],
+      "blue_pixels_in_roi": 652,
+      "retained_blue_pixels": 652,
+      "blue_pixel_retention": 1.0,
+      "yellow_pixel_retention_in_user_roi": null,
+      "outside_corner_mask_occupancy": 0.0,
+      "pass": true
+    },
+    {
+      "file": "field_02_blue_gate_upper_right.jpg",
+      "lab_a_mode": 116,
+      "lab_b_mode": 154,
+      "coverage": 0.5239322916666667,
+      "boundary_margin_px": 24,
+      "annotated_blue_gate_roi": [
+        481,
+        45,
+        54,
+        97
+      ],
+      "blue_pixels_in_roi": 967,
+      "retained_blue_pixels": 967,
+      "blue_pixel_retention": 1.0,
+      "yellow_pixel_retention_in_user_roi": null,
+      "outside_corner_mask_occupancy": 0.0,
+      "pass": true
+    },
+    {
+      "file": "field_03_two_gates_left_right.jpg",
+      "lab_a_mode": 116,
+      "lab_b_mode": 154,
+      "coverage": 0.5034375,
+      "boundary_margin_px": 24,
+      "annotated_blue_gate_roi": [
+        509,
+        83,
+        34,
+        89
+      ],
+      "blue_pixels_in_roi": 726,
+      "retained_blue_pixels": 726,
+      "blue_pixel_retention": 1.0,
+      "yellow_pixel_retention_in_user_roi": 0.9722505958461015,
+      "outside_corner_mask_occupancy": 0.0,
+      "pass": true
+    }
+  ]
+}

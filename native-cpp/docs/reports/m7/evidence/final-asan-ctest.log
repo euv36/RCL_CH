@@ -1,0 +1,30 @@
+Internal ctest changing into directory: /mnt/data/m7_continue/build-asan
+Test project /mnt/data/m7_continue/build-asan
+      Start  2: field_geometry_profile
+ 1/12 Test  #2: field_geometry_profile ...........   Passed    0.01 sec
+      Start  3: field_geometry_profile_json
+ 2/12 Test  #3: field_geometry_profile_json ......   Passed    0.03 sec
+      Start  4: field_geometry_profile_store
+ 3/12 Test  #4: field_geometry_profile_store .....   Passed    0.05 sec
+      Start  8: boundary_clearance
+ 4/12 Test  #8: boundary_clearance ...............   Passed    0.02 sec
+      Start  9: global_field_localizer
+ 5/12 Test  #9: global_field_localizer ...........   Passed    0.02 sec
+      Start 10: imu_heading
+ 6/12 Test #10: imu_heading ......................   Passed    0.01 sec
+      Start 11: pose_estimator
+ 7/12 Test #11: pose_estimator ...................   Passed    0.01 sec
+      Start 12: global_localization_consensus
+ 8/12 Test #12: global_localization_consensus ....   Passed    0.01 sec
+      Start 13: autonomous_pose_pipeline
+ 9/12 Test #13: autonomous_pose_pipeline .........   Passed    0.01 sec
+      Start 15: robot_pose_status_serializer
+10/12 Test #15: robot_pose_status_serializer .....   Passed    0.02 sec
+      Start 17: sha256
+11/12 Test #17: sha256 ...........................   Passed    0.01 sec
+      Start 20: status_builder
+12/12 Test #20: status_builder ...................   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 12
+
+Total Test time (real) =   0.22 sec

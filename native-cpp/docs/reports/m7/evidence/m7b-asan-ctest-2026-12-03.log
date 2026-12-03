@@ -1,0 +1,16 @@
+Internal ctest changing into directory: /mnt/data/m7b_work/RCL_CH-for-recording/native-cpp/build-m7b-asan
+Test project /mnt/data/m7b_work/RCL_CH-for-recording/native-cpp/build-m7b-asan
+    Start 28: setup_control_protocol
+1/5 Test #28: setup_control_protocol ...........   Passed    0.01 sec
+    Start 39: status_panel_client
+2/5 Test #39: status_panel_client ..............   Passed    0.03 sec
+    Start 40: robot_pose_status_parser
+3/5 Test #40: robot_pose_status_parser .........   Passed    0.01 sec
+    Start 41: field_map_model
+4/5 Test #41: field_map_model ..................   Passed    0.02 sec
+    Start 42: field_map_layout
+5/5 Test #42: field_map_layout .................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   0.09 sec

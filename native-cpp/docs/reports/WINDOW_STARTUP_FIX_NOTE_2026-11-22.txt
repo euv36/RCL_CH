@@ -1,0 +1,18 @@
+Исправление немедленного закрытия Camera UI (Windows/OpenCV HighGUI)
+
+Распаковать содержимое архива поверх исходников Windows-проекта, сохраняя каталоги.
+Файл заменяет:
+  camera_pi4_package/camera_cpp/src/laptop/opencv_app.cpp
+
+Изменение:
+- сначала выполняется cv::waitKey(1), чтобы HighGUI обработал первоначальное
+  создание/показ окна;
+- окно считается закрытым только при явном WND_PROP_VISIBLE == 0;
+- результат -1 или исключение запроса видимости больше не приводит к тихому выходу.
+
+После замены в MSYS2 UCRT64 из каталога camera_cpp выполнить:
+  cmake --build --preset windows-release --target camera_ui --parallel 2
+  ./build-windows-release/src/camera_ui.exe --source=10.90.163.51
+
+После появления окна нажать CONNECT. --source только заполняет поле адреса.
+Это исходный патч; в этой среде Windows-сборка не выполнялась.

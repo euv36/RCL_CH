@@ -1,0 +1,123 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "description": "Common settings. Toolchain hook: set CAMERA_CPP_TOOLCHAIN_PREFIX in the environment to the active toolchain prefix (e.g. C:/msys64/mingw64 for MSYS2 MinGW, or the WinLibs root). It is exported as CMAKE_PREFIX_PATH and used by dependency discovery/validation.",
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": "$env{CAMERA_CPP_TOOLCHAIN_PREFIX}",
+        "CAMERA_CPP_WERROR": "OFF",
+        "CAMERA_CPP_CXX_STANDARD": "20"
+      }
+    },
+    {
+      "name": "windows-debug",
+      "inherits": "base",
+      "generator": "MinGW Makefiles",
+      "binaryDir": "${sourceDir}/build-windows-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "windows-release",
+      "inherits": "base",
+      "generator": "MinGW Makefiles",
+      "binaryDir": "${sourceDir}/build-windows-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "msys2-release",
+      "inherits": "base",
+      "generator": "MinGW Makefiles",
+      "binaryDir": "${sourceDir}/build-msys2-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "pi-release",
+      "inherits": "base",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CAMERA_CPP_CXX_STANDARD": "20",
+        "CAMERA_CPP_PI_NATIVE_TUNING": "ON",
+        "CAMERA_CPP_REQUIRE_RUNTIME_DEPS": "ON"
+      },
+      "description": "Raspberry Pi 4 Model B: C++20 Release, Cortex-A72 tuning when configured for ARM."
+    },
+    {
+      "name": "pi-cxx23-release",
+      "inherits": "pi-release",
+      "description": "Optional C++23 validation profile for newer Pi toolchains; C++20 remains production baseline.",
+      "binaryDir": "${sourceDir}/build-pi-cxx23-release",
+      "cacheVariables": {
+        "CAMERA_CPP_CXX_STANDARD": "23"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows-debug"
+    },
+    {
+      "name": "windows-release",
+      "configurePreset": "windows-release"
+    },
+    {
+      "name": "msys2-release",
+      "configurePreset": "msys2-release"
+    },
+    {
+      "name": "pi-release",
+      "configurePreset": "pi-release"
+    },
+    {
+      "name": "pi-cxx23-release",
+      "configurePreset": "pi-cxx23-release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-release",
+      "configurePreset": "windows-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "msys2-release",
+      "configurePreset": "msys2-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "pi-release",
+      "configurePreset": "pi-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "pi-cxx23-release",
+      "configurePreset": "pi-cxx23-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

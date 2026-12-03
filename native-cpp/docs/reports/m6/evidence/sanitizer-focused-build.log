@@ -1,0 +1,15 @@
+[ 53%] Built target camera_common
+[ 86%] Built target camera_pi_logic
+[ 93%] Building CXX object src/CMakeFiles/kCameraCppPerformanceMetricsTest.dir/__/tests/pi_camera/performance_metrics_test.cpp.o
+[100%] Linking CXX executable kCameraCppPerformanceMetricsTest
+[100%] Built target kCameraCppPerformanceMetricsTest
+[ 61%] Built target camera_common
+[ 84%] Built target camera_laptop_status
+[ 92%] Building CXX object src/CMakeFiles/kCameraCppStatusPanelClientTest.dir/__/tests/laptop/status_panel_client_test.cpp.o
+[100%] Linking CXX executable kCameraCppStatusPanelClientTest
+[100%] Built target kCameraCppStatusPanelClientTest
+[ 53%] Built target camera_common
+[ 86%] Built target camera_pi_logic
+[ 93%] Building CXX object src/CMakeFiles/kCameraCppStatusBuilderTest.dir/__/tests/pi_camera/status_builder_test.cpp.o
+[100%] Linking CXX executable kCameraCppStatusBuilderTest
+[100%] Built target kCameraCppStatusBuilderTest
