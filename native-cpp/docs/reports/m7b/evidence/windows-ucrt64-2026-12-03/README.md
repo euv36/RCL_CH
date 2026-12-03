@@ -42,8 +42,11 @@ the same runtime dependencies; `build.log` is the resulting successful build.
   `field_map_view`, `opencv_app`, `layout_smoke`, `pi_zmq_loopback`, `tracking`,
   `robot_pose_status_parser`, `field_map_model`, `field_map_layout`,
   `setup_control_protocol` and the M7A suite.
-- Four compiler warnings remain in the WERROR=OFF build; no M7 warning was
-  reported as an error.
+- Four warnings appear in the WERROR=OFF build: the pre-existing
+  `gate_publisher_test.cpp` missing-initializer warning and three `-Wshadow`
+  warnings in `tests/laptop/opencv_app_test.cpp` (GCC 16.2). None became an
+  error because WERROR was off; the three M7 test warnings are not covered by
+  the checkpoint's GCC 14.2 WERROR result.
 
 ## Files and SHA-256
 
