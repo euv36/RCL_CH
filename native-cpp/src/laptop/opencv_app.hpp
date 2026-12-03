@@ -18,6 +18,10 @@
 #include "laptop/state.hpp"
 #include "laptop/status_panel_client.hpp"
 #include "laptop/opencv_ui_layout.hpp"
+#include "laptop/field_map_model.hpp"
+#include "laptop/field_map_layout.hpp"
+#include "laptop/field_map_view.hpp"
+#include "robot_pose/field_geometry_profile.hpp"
 #include "laptop/ui_status.hpp"
 
 #include "cam_settings_config.hpp"
@@ -72,8 +76,9 @@ public:
     // обрабатывает мышь во вспомогательных окнах.
     void handle_aux_mouse(const std::string& window, int event, int x, int y);
 
-    // Строит кадры вспомогательных окон без вывода на экран.
-    cv::Mat build_radar_frame() const;
+    // Строит кадр Field Map без вывода на экран.
+    cv::Mat build_field_map_frame() const;
+    void handle_field_map_mouse(int event, int x, int y, int flags);
     cv::Mat build_hsv_frame() const;
     cv::Mat build_help_frame() const;
 
@@ -117,7 +122,8 @@ public:
 private:
     void bind_field();
     void render_main();
-    void render_radar();
+    void render_field_map();
+    void load_field_map_profile();
     void render_hsv();
     void render_cam_settings();
     void render_help();
@@ -138,11 +144,17 @@ private:
     cv::Mat canvas_;
     cv::Mat display_;
     DisplayTransform display_transform_{};
-    cv::Mat radar_canvas_;
+    cv::Mat field_map_canvas_;
     cv::Mat cam_canvas_;
     cv::Mat help_canvas_;
     bool cam_window_initialized_ = false;
-    bool radar_window_created_ = false;
+    bool field_map_window_created_ = false;
+    bool field_map_dragging_ = false;
+    cv::Point field_map_last_mouse_{};
+    robot_pose::FieldGeometryProfile field_map_profile_{};
+    FieldMapLayout field_map_layout_{};
+    bool field_map_profile_preview_only_ = true;
+    std::string field_map_profile_load_error_;
     bool hsv_window_created_ = false;
     bool help_window_created_ = false;
     int cam_view_w_ = 640;

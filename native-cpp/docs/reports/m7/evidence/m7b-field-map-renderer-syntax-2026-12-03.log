@@ -1,0 +1,5 @@
+Command:
+g++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only -I/tmp/opencv_stub -Isrc -Isrc/laptop -Ithird_party src/laptop/field_map_view.cpp
+
+Result: PASS for C++ syntax against a minimal local OpenCV API stub.
+Limit: this is not a real OpenCV ABI/build/runtime verification; the actual OpenCV development headers and libzmq are unavailable. camera_ui remains uncompiled/unverified.

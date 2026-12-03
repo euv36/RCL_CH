@@ -1,0 +1,7 @@
+-- Performing Test CAMERA_CPP_CXX_STANDARD_FEATURE_CHECK
+-- Performing Test CAMERA_CPP_CXX_STANDARD_FEATURE_CHECK - Success
+-- camera_cpp language standard: C++20
+-- [laptop] deps missing; laptop target skipped (see third_party/THIRD_PARTY.md)
+-- Configuring done (1.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: /mnt/data/m7b_work/RCL_CH-for-recording/native-cpp/build-m7b

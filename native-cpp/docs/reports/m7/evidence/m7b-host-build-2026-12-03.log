@@ -1,0 +1,59 @@
+[  1%] Built target kCameraCppLaptopDependencyGateTest
+[  7%] Built target camera_common
+[  8%] Built target kCameraCppRobotPoseTypesTest
+[ 10%] Built target kCameraCppWheelOdometrySourceInterfaceTest
+[ 13%] Built target camera_vision
+[ 14%] Built target kCameraCppSmoke
+[ 15%] Built target kCameraCppSha256Test
+[ 16%] Built target kCameraCppAtomicFileTest
+[ 18%] Built target kCameraCppJsonConfigTest
+[ 20%] Built target kCameraCppGateStoreTest
+[ 21%] Built target kCameraCppFieldMapTest
+[ 23%] Built target kCameraCppCamSettingsConfigTest
+[ 25%] Built target kCameraCppSetupControlProtocolTest
+[ 26%] Built target kCameraCppHsvColorTest
+[ 28%] Built target kCameraCppGateClusterTest
+[ 29%] Built target kCameraCppDistanceTest
+[ 30%] Built target kCameraCppParityRunner
+[ 32%] Built target kCameraCppClusterParity
+[ 34%] Built target kCameraCppSmokeTest
+[ 34%] Building CXX object src/CMakeFiles/camera_laptop_status.dir/laptop/robot_pose_status_parser.cpp.o
+[ 35%] Built target camera_laptop_record_options
+[ 45%] Built target camera_robot_pose
+[ 46%] Built target kCameraCppCameraRecordOptionsTest
+[ 47%] Built target kCameraCppFieldGeometryProfileTest
+[ 49%] Built target kCameraCppFieldGeometryProfileJsonTest
+[ 50%] Built target kCameraCppFieldGeometryProfileStoreTest
+[ 52%] Built target kCameraCppCameraObservationTest
+[ 54%] Built target kCameraCppRobotSetupSessionTest
+[ 55%] Built target kCameraCppBoundaryClearanceTest
+[ 56%] Built target kCameraCppGlobalFieldLocalizerTest
+[ 57%] Built target kCameraCppImuHeadingTest
+[ 58%] Built target kCameraCppPoseEstimatorTest
+[ 59%] Built target kCameraCppGlobalLocalizationConsensusTest
+[ 61%] Built target kCameraCppAutonomousPosePipelineTest
+[ 63%] Built target kCameraCppLocalizationLifecycleTest
+[ 64%] Built target kCameraCppRobotPoseStatusSerializerTest
+[ 67%] Built target camera_pi_logic
+[ 76%] Built target camera_laptop_core
+[ 77%] Built target kCameraCppStatusBuilderTest
+[ 78%] Built target kCameraCppCamSettingsTest
+[ 79%] Built target kCameraCppSerialLinkTest
+[ 81%] Built target kCameraCppPerformanceMetricsTest
+[ 82%] Built target kCameraCppClipboardTest
+[ 83%] Built target kCameraCppSourceControllerTest
+[ 85%] Built target kCameraCppHelpRuTest
+[ 86%] Built target kCameraCppGateStatusTest
+[ 87%] Built target kCameraCppFieldMapModelTest
+[ 89%] Built target kCameraCppFieldMapLayoutTest
+[ 90%] Built target kCameraCppLayoutSmokeTest
+[ 91%] Built target kCameraCppRadarPanelTest
+[ 92%] Built target kCameraCppCamSettingsPanelTest
+[ 93%] Built target kCameraCppThemeTest
+[ 94%] Linking CXX static library libcamera_laptop_status.a
+[ 96%] Built target camera_laptop_status
+[ 97%] Linking CXX executable kCameraCppStatusPanelClientTest
+[ 98%] Building CXX object src/CMakeFiles/kCameraCppRobotPoseStatusParserTest.dir/__/tests/laptop/robot_pose_status_parser_test.cpp.o
+[ 99%] Built target kCameraCppStatusPanelClientTest
+[100%] Linking CXX executable kCameraCppRobotPoseStatusParserTest
+[100%] Built target kCameraCppRobotPoseStatusParserTest

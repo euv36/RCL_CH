@@ -111,7 +111,10 @@ int main() {
     app.state().radar_gates[0].found = true;
     app.state().radar_gates[0].angle_deg = 30.0F;
     app.state().radar_gates[0].distance_cm = 120.0F;
-    CAMERA_TEST_CHECK(!app.build_radar_frame().empty());
+    const cv::Mat field_map_frame = app.build_field_map_frame();
+    CAMERA_TEST_CHECK(!field_map_frame.empty());
+    CAMERA_TEST_CHECK(field_map_frame.cols == 960 && field_map_frame.rows == 720);
+    CAMERA_TEST_CHECK(app.state().show_field_map == false);
     CAMERA_TEST_CHECK(!app.build_hsv_frame().empty());
     CAMERA_TEST_CHECK(!app.build_help_frame().empty());
 

@@ -1,0 +1,23 @@
+[ 75%] Built target camera_common
+[100%] Built target kCameraCppSetupControlProtocolTest
+[ 28%] Built target camera_common
+[ 28%] Building CXX object src/CMakeFiles/camera_laptop_status.dir/laptop/robot_pose_status_parser.cpp.o
+[ 76%] Built target camera_robot_pose
+[ 80%] Linking CXX static library libcamera_laptop_status.a
+[ 90%] Built target camera_laptop_status
+[ 95%] Building CXX object src/CMakeFiles/kCameraCppRobotPoseStatusParserTest.dir/__/tests/laptop/robot_pose_status_parser_test.cpp.o
+[100%] Linking CXX executable kCameraCppRobotPoseStatusParserTest
+[100%] Built target kCameraCppRobotPoseStatusParserTest
+[ 23%] Built target camera_common
+[ 61%] Built target camera_robot_pose
+[ 96%] Built target camera_laptop_core
+[100%] Built target kCameraCppFieldMapModelTest
+[ 22%] Built target camera_common
+[ 59%] Built target camera_robot_pose
+[ 92%] Built target camera_laptop_core
+[100%] Built target kCameraCppFieldMapLayoutTest
+[ 28%] Built target camera_common
+[ 66%] Built target camera_laptop_status
+[ 90%] Built target camera_robot_pose
+[ 95%] Linking CXX executable kCameraCppStatusPanelClientTest
+[100%] Built target kCameraCppStatusPanelClientTest

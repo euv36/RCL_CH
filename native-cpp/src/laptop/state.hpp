@@ -34,7 +34,8 @@ struct AppState {
 
     // Panel visibility toggles.
     bool show_help = false;
-    bool show_radar = false;
+    bool show_radar = false; // legacy ImGui camera_laptop_ui only
+    bool show_field_map = false; // approved OpenCV camera_ui M7B view
     bool show_hsv = false;
     bool show_cam_settings = false;
 

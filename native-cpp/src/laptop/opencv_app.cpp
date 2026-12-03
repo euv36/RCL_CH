@@ -19,6 +19,8 @@
 #include "cam_settings_config.hpp"
 #include "clipboard_text.hpp"
 #include "contracts.hpp"
+#include "json_config.hpp"
+#include "robot_pose/field_geometry_profile_json.hpp"
 #include "help_ru.hpp"
 #include "gate_sampling.hpp"
 #include "hsv_color.hpp"
@@ -40,7 +42,7 @@ namespace {
 constexpr int kWindowW = 1280;
 constexpr int kWindowH = 720;
 constexpr const char* kMainWindow = "Camera";
-constexpr const char* kRadarWindow = "RADAR";
+constexpr const char* kFieldMapWindow = "FIELD MAP";
 constexpr const char* kHsvWindow = "HSV MASK";
 constexpr const char* kCamWindow = "CAM SET";
 constexpr const char* kHelpWindow = "INFO";
@@ -169,8 +171,8 @@ void draw_text_fit(cv::Mat& canvas, std::string text, int x, int y, int max_widt
 // Верхний ряд кнопок: режимы, пауза и дополнительные окна.
 std::array<CvButton, 11> top_buttons() {
     const std::array<const char*, 11> labels = {
-        "BITMAP", "L", "A", "B", "PAUSE", "CAM SET", "RADAR", "BIND", "POS", "HSV", "INFO"};
-    const std::array<int, 11> widths = {82, 36, 36, 36, 64, 85, 66, 62, 46, 56, 52};
+        "BITMAP", "L", "A", "B", "PAUSE", "CAM SET", "FIELD MAP", "BIND", "POS", "HSV", "INFO"};
+    const std::array<int, 11> widths = {82, 36, 36, 36, 64, 85, 92, 62, 46, 56, 52};
     std::array<CvButton, 11> buttons{};
     int x = 20;
     for (std::size_t i = 0; i < buttons.size(); ++i) {
@@ -292,6 +294,11 @@ void on_help_mouse(int event, int x, int y, int flags, void* userdata) {
     if (app != nullptr) app->handle_aux_mouse("INFO", event, x, y);
 }
 
+void on_field_map_mouse(int event, int x, int y, int flags, void* userdata) {
+    auto* app = static_cast<OpenCVApp*>(userdata);
+    if (app != nullptr) app->handle_field_map_mouse(event, x, y, flags);
+}
+
 } // namespace
 
 void clear_operational_gates(AppState& state) {
@@ -350,6 +357,8 @@ OpenCVApp::OpenCVApp(std::filesystem::path gates_path, GateStore store,
       now_(std::move(now)),
       publish_fn_(std::move(publish)) {
     canvas_ = cv::Mat(kWindowH, kWindowW, CV_8UC3, cv::Scalar(18, 18, 22));
+    load_field_map_profile();
+    field_map_layout_ = fit_field_map(field_map_profile_, {0, 0, 960, 720});
     log_.push("Camera UI: CONNECT to Pi IP or camera index");
 }
 
@@ -843,7 +852,7 @@ void OpenCVApp::render_main() {
         if (i == 3) active = state_.view_mode == AppState::ViewMode::LabB;
         if (i == 4) active = state_.paused;
         if (i == 5) active = state_.show_cam_settings;
-        if (i == 6) active = state_.show_radar;
+        if (i == 6) active = state_.show_field_map;
         if (i == 8 && state_.position_preset == 1) active = true;
         if (i == 9) active = state_.show_hsv;
         if (i == 10) active = state_.show_help;
@@ -993,47 +1002,87 @@ void OpenCVApp::render_main() {
     cv::imshow(kMainWindow, display_);
 }
 
-cv::Mat OpenCVApp::build_radar_frame() const {
-    cv::Mat frame(440, 440, CV_8UC3, cv::Scalar(15, 20, 15));
-    const cv::Point center(220, 250);
-    for (int r = 60; r <= 180; r += 60) {
-        cv::circle(frame, center, r, cv::Scalar(50, 90, 50), 1);
+cv::Mat OpenCVApp::build_field_map_frame() const {
+    cv::Mat frame(720, 960, CV_8UC3, cv::Scalar(18, 26, 22));
+    FieldMapModelInput input;
+    input.profile = &field_map_profile_;
+    input.profile_preview_only = field_map_profile_preview_only_;
+    input.transport_available = has_status_ && status_.valid;
+    input.transport_stale = status_.stale;
+    if (has_status_ && status_received_at_ != clock::time_point{}) {
+        const auto now = now_ ? now_() : clock::now();
+        if (now - status_received_at_ > std::chrono::seconds(2)) input.transport_stale = true;
     }
-    cv::line(frame, {center.x - 200, center.y}, {center.x + 200, center.y},
-             cv::Scalar(50, 90, 50), 1);
-    cv::line(frame, {center.x, center.y - 200}, {center.x, center.y + 200},
-             cv::Scalar(50, 90, 50), 1);
-
-    const auto roles = gate_store_.roles();
-    for (const auto& gate : state_.radar_gates) {
-        const int slot = gate.id - 1;
-        if (slot < 0 || slot > 2 || !radar_gate_visible(gate)) continue;
-        const double radians = gate.angle_deg * CV_PI / 180.0;
-        const int radius = std::clamp(static_cast<int>(gate.distance_cm / 5.0F), 20, 180);
-        const cv::Point point(center.x + static_cast<int>(std::sin(radians) * radius),
-                              center.y - static_cast<int>(std::cos(radians) * radius));
-        const cv::Scalar color(gate.rgb[2], gate.rgb[1], gate.rgb[0]);
-        cv::circle(frame, point, 7, color, cv::FILLED);
-        std::string tag = "G" + std::to_string(gate.id);
-        if (roles[slot] == "ours") tag += " OURS";
-        else if (roles[slot] == "opponent") tag += " OPP";
-        cv::putText(frame, tag, {point.x + 9, point.y - 9}, cv::FONT_HERSHEY_SIMPLEX,
-                    0.4, color, 1);
+    input.payload_state = status_.robot_pose_payload_state;
+    input.pose_status = status_.robot_pose ? &*status_.robot_pose : nullptr;
+    const auto model = build_field_map_model(input);
+    camera_cpp::laptop::render_field_map(frame, field_map_profile_, model,
+                                         field_map_layout_, field_map_profile_preview_only_);
+    if (!field_map_profile_load_error_.empty()) {
+        cv::putText(frame, "PROFILE LOAD ERROR: " + field_map_profile_load_error_,
+                    {18, 124}, cv::FONT_HERSHEY_SIMPLEX, 0.42,
+                    cv::Scalar(80, 160, 255), 1, cv::LINE_AA);
     }
-
-    const std::string advice = state_.bind_field_status.empty()
-        ? "EDGE: BIND FIELD to estimate" : "EST: " + state_.bind_field_status;
-    cv::putText(frame, advice, {12, 28}, cv::FONT_HERSHEY_SIMPLEX, 0.5,
-                cv::Scalar(160, 220, 160), 1);
-    cv::putText(frame, "RADAR  POS " + std::to_string(state_.position_preset),
-                {12, 425}, cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(180, 180, 180), 1);
     return frame;
 }
 
-void OpenCVApp::render_radar() {
-    radar_canvas_ = build_radar_frame();
-    cv::imshow(kRadarWindow, radar_canvas_);
-    radar_window_created_ = true;
+void OpenCVApp::render_field_map() {
+    if (!field_map_window_created_) {
+        cv::namedWindow(kFieldMapWindow, cv::WINDOW_NORMAL | cv::WINDOW_KEEPRATIO);
+        cv::resizeWindow(kFieldMapWindow, 960, 720);
+        cv::setMouseCallback(kFieldMapWindow, on_field_map_mouse, this);
+        field_map_window_created_ = true;
+    }
+    field_map_canvas_ = build_field_map_frame();
+    cv::imshow(kFieldMapWindow, field_map_canvas_);
+}
+
+void OpenCVApp::load_field_map_profile() {
+    field_map_profile_ = make_rcj_2026_field_preview_profile();
+    field_map_profile_preview_only_ = true;
+    field_map_profile_load_error_.clear();
+    auto directory = gates_path_.parent_path();
+    if (directory.empty()) directory = ".";
+    const auto profile_path = directory / "field_geometry_profile.json";
+    std::string warning;
+    const auto document = read_json_file(profile_path, &warning);
+    if (!document) {
+        if (std::filesystem::exists(profile_path)) field_map_profile_load_error_ = warning;
+        return;
+    }
+    const auto parsed = robot_pose::parse_field_geometry_profile_json(*document);
+    if (!parsed.valid()) {
+        field_map_profile_load_error_ = parsed.errors.empty()
+            ? "invalid field profile" : parsed.errors.front();
+        return;
+    }
+    field_map_profile_ = *parsed.profile;
+    field_map_profile_preview_only_ = false;
+}
+
+void OpenCVApp::handle_field_map_mouse(int event, int x, int y, int flags) {
+    if (event == cv::EVENT_MOUSEWHEEL) {
+        const int delta = cv::getMouseWheelDelta(flags);
+        if (delta != 0) {
+            const double factor = std::pow(1.12, static_cast<double>(delta) / 120.0);
+            field_map_layout_ = field_map_zoom_at(field_map_layout_, factor,
+                                                  {static_cast<double>(x), static_cast<double>(y)});
+        }
+        return;
+    }
+    if (event == cv::EVENT_LBUTTONDOWN) {
+        field_map_dragging_ = true;
+        field_map_last_mouse_ = {x, y};
+        return;
+    }
+    if (event == cv::EVENT_MOUSEMOVE && field_map_dragging_) {
+        field_map_layout_ = field_map_pan(field_map_layout_,
+            static_cast<double>(x - field_map_last_mouse_.x),
+            static_cast<double>(y - field_map_last_mouse_.y));
+        field_map_last_mouse_ = {x, y};
+        return;
+    }
+    if (event == cv::EVENT_LBUTTONUP) field_map_dragging_ = false;
 }
 
 cv::Mat OpenCVApp::build_hsv_frame() const {
@@ -1153,7 +1202,8 @@ void OpenCVApp::handle_key(int key) {
         return;
     }
     switch (key) {
-        case 'd': case 'D': state_.show_radar = !state_.show_radar; break;
+        case 'd': case 'D': state_.show_field_map = !state_.show_field_map; break;
+        case 'f': case 'F': if (state_.show_field_map) field_map_layout_ = field_map_return_to_fit(field_map_profile_, {0, 0, 960, 720}); break;
         case 'h': case 'H': state_.show_hsv = !state_.show_hsv; break;
         case 'i': case 'I': state_.show_help = !state_.show_help; break;
         case 'c': case 'C': state_.show_cam_settings = !state_.show_cam_settings; break;
@@ -1198,7 +1248,7 @@ void OpenCVApp::handle_mouse(int event, int x, int y, int flags) {
             case 3: state_.view_mode = AppState::ViewMode::LabB; break;
             case 4: toggle_pause(); break;
             case 5: state_.show_cam_settings = !state_.show_cam_settings; break;
-            case 6: state_.show_radar = !state_.show_radar; break;
+            case 6: state_.show_field_map = !state_.show_field_map; break;
             case 7: bind_field(); break;
             case 8: state_.position_preset = (state_.position_preset + 1) % 3; break;
             case 9: state_.show_hsv = !state_.show_hsv; break;
@@ -1450,19 +1500,19 @@ int OpenCVApp::run() {
             send_cam_settings();
         }
         render_main();
-        if (state_.show_radar) {
-            if (radar_window_created_ && !window_visible(kRadarWindow)) {
-                state_.show_radar = false;
-                radar_window_created_ = false;
-                try { cv::destroyWindow(kRadarWindow); } catch (...) {}
+        if (state_.show_field_map) {
+            if (field_map_window_created_ && !window_visible(kFieldMapWindow)) {
+                state_.show_field_map = false;
+                field_map_window_created_ = false;
+                field_map_dragging_ = false;
+                try { cv::destroyWindow(kFieldMapWindow); } catch (...) {}
             } else {
-                render_radar();
+                render_field_map();
             }
-        } else {
-            if (radar_window_created_) {
-                try { cv::destroyWindow(kRadarWindow); } catch (...) {}
-                radar_window_created_ = false;
-            }
+        } else if (field_map_window_created_) {
+            try { cv::destroyWindow(kFieldMapWindow); } catch (...) {}
+            field_map_window_created_ = false;
+            field_map_dragging_ = false;
         }
         if (state_.show_hsv && !portrait_frame_.empty()) {
             if (hsv_window_created_ && !window_visible(kHsvWindow)) {

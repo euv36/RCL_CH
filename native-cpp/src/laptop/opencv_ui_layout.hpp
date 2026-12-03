@@ -10,8 +10,8 @@
 namespace camera_cpp::laptop {
 
 inline constexpr std::array<const char*, 11> kTopButtonLabels = {
-    "BITMAP", "L", "A", "B", "PAUSE", "CAM SET", "RADAR", "BIND", "POS", "HSV", "INFO"};
-inline constexpr std::array<int, 11> kTopButtonWidths = {82, 36, 36, 36, 64, 85, 66, 62, 46, 56, 52};
+    "BITMAP", "L", "A", "B", "PAUSE", "CAM SET", "FIELD MAP", "BIND", "POS", "HSV", "INFO"};
+inline constexpr std::array<int, 11> kTopButtonWidths = {82, 36, 36, 36, 64, 85, 92, 62, 46, 56, 52};
 
 inline std::array<CvRect, 11> top_button_rects() {
     std::array<CvRect, 11> buttons{};

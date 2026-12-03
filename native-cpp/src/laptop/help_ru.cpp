@@ -22,11 +22,13 @@ const std::vector<HelpSection>& HelpRu::sections() {
             "R/+/- - pereschet/sdvig porogov LAB po vydeleniyu v kadre.",
             "RESET THR - sbros porogov vybrannogo TARGET k znacheniyam po umolchaniyu (dvoynoe podtverzhdenie).",
         }},
-        {"radar", "Radar", {
-            "RADAR - vklyuchit/vyklyuchit panel radara (okno RADAR).",
-            "Radar pokazyvaet naydennye vorota: ugol, distanciyu, rol OURS/OPP.",
-            "BIND FIELD - privyazat kameru k polyu (field_map.json).",
-            "POS - preset pozicii kamery: CENTER / OWN GOAL / MANUAL.",
+        {"field_map", "Field Map", {
+            "FIELD MAP - top-down metric view from the Pi robot_pose v1 status.",
+            "FIELD MAP never estimates robot pose on Windows; missing/stale pose is shown explicitly.",
+            "PROFILE PREVIEW is not a calibrated or committed local field profile.",
+            "Mouse wheel zooms; drag pans; F returns to fit-all.",
+            "BIND FIELD remains the legacy camera-to-image calibration and is not robot localization.",
+            "The old RADAR UI is retired from camera_ui; legacy gate status data remains for other consumers.",
         }},
         {"camera", "Kamera", {
             "CAM SET - nastroyki kamery (okno CAM SET).",

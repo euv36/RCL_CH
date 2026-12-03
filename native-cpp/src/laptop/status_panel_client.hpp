@@ -9,6 +9,9 @@
 #include <string_view>
 #include <vector>
 
+#include "robot_pose/pose_types.hpp"
+#include "robot_pose_status_parser.hpp"
+
 namespace camera_cpp::laptop {
 
 // Состояние одного ворот в статусе Pi (только данные для отображения на ПК).
@@ -99,6 +102,8 @@ struct ParsedStatus {
     PiFieldRegionStatus field_region;
     PiVisionTimingStatus vision_timing;
     PiPerformanceStatus performance;
+    RobotPosePayloadState robot_pose_payload_state = RobotPosePayloadState::Missing;
+    std::optional<robot_pose::RobotPoseStatus> robot_pose;
     bool valid = false;
     bool stale = false;
 };

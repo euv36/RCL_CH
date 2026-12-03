@@ -1,5 +1,7 @@
 #include "pi_camera/status_builder.hpp"
 
+#include "robot_pose/robot_pose_status_serializer.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -62,6 +64,12 @@ nlohmann::json StatusBuilder::build(const std::array<GateStatus, 3>& gates,
         {"frame_wh", {frame_size[0], frame_size[1]}},
         {"gates", gates_json},
     };
+}
+
+void StatusBuilder::attach_robot_pose(nlohmann::json& status,
+                                      const robot_pose::RobotPoseStatus& pose) {
+    if (!status.is_object()) return;
+    status["robot_pose"] = robot_pose::RobotPoseStatusSerializer::to_json(pose);
 }
 
 } // namespace camera_cpp

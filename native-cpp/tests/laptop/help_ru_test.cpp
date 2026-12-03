@@ -11,7 +11,7 @@ int main() {
     const auto& sections = HelpRu::sections();
 
     const std::array<std::string, 7> expected_ids{
-        "main", "gates", "radar", "camera", "hsv", "field", "status"};
+        "main", "gates", "field_map", "camera", "hsv", "field", "status"};
     CAMERA_TEST_CHECK(sections.size() == expected_ids.size());
     for (std::size_t i = 0; i < expected_ids.size(); ++i) {
         CAMERA_TEST_CHECK(sections[i].id == expected_ids[i]);
@@ -20,8 +20,8 @@ int main() {
     }
 
     const std::string text = HelpRu::combined_text();
-    const std::array<std::string, 16> required{
-        "Ctrl+V", "CAM SET", "RADAR", "BIND FIELD", "POS", "HSV MASK",
+    const std::array<std::string, 17> required{
+        "Ctrl+V", "CAM SET", "FIELD MAP", "RADAR", "BIND FIELD", "POS", "HSV MASK",
         "INFO", "SAVE G1", "GATES", "exposure", "brightness", "PC UI NOW",
         "PC UI AVG", "PI", "STALE", "UNAVAILABLE"};
     for (const auto& token : required) {

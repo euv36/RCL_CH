@@ -361,13 +361,22 @@ ctest --preset pi-release
 
 ## 4. Текущий статус (важно)
 
-- M1 `vision-source-contract` реализован; спецификация M1 остаётся DRAFT.
-- M2 `field-roi`: спецификация `2026-11-25-m2-field-roi.md` — **DRAFT, ожидает
-  одобрения**; реализация M2 ещё не начиналась.
-- На проверенном хосте Windows + OpenCV 5.0.0 тест `tracking` падает:
-  `calcHist` возвращает `1×256`, а код читает бин как `256×1`. Это известный
-  дефект, который должен исправить M2; он не маскируется.
-- Pi/Windows runtime и камера на железе **не проверены** в этом снимке.
+- M1–M5 реализованы и проверены на уровне хоста. Pi build/runtime, реальная
+  камера, thermal, sustained FPS и полный Windows manual checklist остаются
+  `UNVERIFIED`.
+- M6 software readiness: независимый review `APPROVED`, Windows UCRT64 Release
+  CTest 42/42, software gate `READY_FOR_HARDWARE`. `M6: ACCEPTED` не заявлен:
+  Pi/hardware, CAM SET readback, detection quality и 24+ FPS остаются
+  `BLOCKED`/`UNVERIFIED`.
+- M7A headless robot pose core и M7B Field Map / setup-control source
+  реализованы в host-only режиме. Windows UCRT64 build и CTest (63/63) проходят,
+  включая `camera_ui` и OpenCV-тесты; HighGUI visual verification на
+  1024x576/1280x720/1600x900, Windows setup client, Pi setup runtime и fixture
+  runtime ещё не выполнены.
+- M7C не реализован: нужны актуальные `robot_core`, Mega firmware и
+  deployment-исходники; движение и safety supervisor остаются заблокированы.
+- Актуальный журнал: `native-cpp/TASKS_LOG.md`; детали M7B —
+  `M7B_NATIVE_IMPLEMENTATION_CHECKPOINT_2026-12-03.md`.
 - Цель 24+ FPS не подтверждена измерениями.
 
 ## 5. Безопасность и пользовательские данные

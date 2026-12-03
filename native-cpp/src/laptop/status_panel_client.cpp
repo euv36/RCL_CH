@@ -6,6 +6,7 @@
 #include <optional>
 
 #include "nlohmann/json.hpp"
+#include "laptop/robot_pose_status_parser.hpp"
 
 namespace camera_cpp::laptop {
 namespace {
@@ -254,6 +255,10 @@ ParsedStatus parse_status_payload(std::string_view text,
         perf.frames_published_run = read_optional_uint64(*performance, "frames_published_run");
         perf.resources_age_ms = read_optional_uint64(*performance, "resources_age_ms");
     }
+
+    const auto pose_payload = parse_robot_pose_payload(document);
+    result.robot_pose_payload_state = pose_payload.payload_state;
+    result.robot_pose = pose_payload.status;
 
     result.valid = true;
     result.stale = std::chrono::duration<double>(now - received_at).count() > stale_seconds;

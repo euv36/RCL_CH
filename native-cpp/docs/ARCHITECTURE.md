@@ -18,7 +18,7 @@ Shared configuration, persistence and vision primitives are factored into reusab
 | `src/common/` | Shared contracts, JSON/config handling, paths, logging, atomic file operations, gate store, field map and camera-settings config. |
 | `src/vision/` | Color conversion, gate clustering, distance estimation, self-mask, tracking and calibration. OpenCV-dependent algorithms are built separately from the basic vision library. |
 | `src/pi_camera/` | V4L2 capture, camera engine, settings application/readback, status building, serial link, color listener and Pi service entry point. |
-| `src/laptop/` | Client state and source parsing, clipboard text handling, panels/help/theme, radar, HSV, widgets, video/status clients and OpenCV application entry point. |
+| `src/laptop/` | Client state and source parsing, clipboard text handling, panels/help/theme, M7B Field Map model/layout/renderer, legacy gate measurements, HSV, widgets, video/status clients and OpenCV application entry point. |
 | `tests/common/` | Tests for shared persistence and configuration. |
 | `tests/vision/` | Tests for vision algorithms. |
 | `tests/pi_camera/` | Tests for Pi camera/service logic. |
@@ -34,6 +34,8 @@ The top-level `CMakeLists.txt` configures dependencies and warning policy, then 
 
 ```text
 camera_common
+   ├── camera_robot_pose_types [header-only M7A contracts]
+   │      └── camera_robot_pose [headless M7A core]
    ├── camera_vision
    │      └── camera_vision_cv      [when OpenCV is available]
    ├── camera_pi_logic
@@ -56,7 +58,7 @@ The diagram is a responsibility overview; the authoritative include/link relatio
 ## 4. Build configuration
 
 - CMake minimum: 3.25.
-- Language standard currently set by the root `CMakeLists.txt`: **C++17**.
+- Language standard currently set by the root `CMakeLists.txt`: **C++20** (production baseline).
 - Presets: `windows-debug`, `windows-release`, `msys2-release`, `pi-release`.
 - Dependency discovery and warning settings: `cmake/Dependencies.cmake`, `cmake/LaptopDependencies.cmake`, `cmake/Warnings.cmake`.
 - The OpenCV and ZeroMQ feature groups are conditional. A successful partial build without those dependencies does not prove the Pi service or full laptop UI was built.

@@ -291,3 +291,80 @@ Pi build/runtime, hardware camera and 24+ FPS remain unverified. Manual run used
 - Software gate updated in `docs/reports/m6/software-readiness.md` to **`SOFTWARE READINESS: READY_FOR_HARDWARE`**; plan Task 2/4/7 statuses and the Software Readiness checkpoint updated accordingly.
 - Unchanged: `DETECTION QUALITY: UNVERIFIED`; Pi ARM64 build/runtime, real camera, CAM SET device readback, thermal behavior, sustained 24+ FPS and robot load remain `BLOCKED`/`UNVERIFIED`; `M6: ACCEPTED` is not claimed. No production source, tests, CMake, runtime configuration or calibration file was changed.
 - M6 packet documents applied to the active tree on 2026-11-30: spec, plan, both templates and `docs/reports/m6/`.
+
+## M7 implementation — host-only M7A foundation — 2026-12-01
+
+- User explicitly approved the reviewed M7 plans and authorized implementation in `native-cpp`.
+- Added headless `camera_robot_pose_types` (INTERFACE) and `camera_robot_pose` (STATIC) targets; no OpenCV/ZeroMQ/device dependency.
+- Added explicit field geometry profile model/validation, pose/source/status DTOs, metric camera observation validation, IMU DMP yaw DTO, optional future WheelOdometrySource seam, localization lifecycle state machine and pure `robot_pose` v1 serializer.
+- Added six M7 CTest suites: `field_geometry_profile`, `camera_observation`, `robot_pose_types`, `wheel_odometry_source_interface`, `localization_lifecycle`, `robot_pose_status_serializer`.
+- Full Linux x86_64 GCC 14.2 / CMake 3.31.6 C++20 Debug build passed. Full CTest: 32 passed, 1 skipped (`laptop_dependency_gate` due unavailable optional laptop dependencies), 0 failed.
+- M7A targets and six tests also built/tested with `CAMERA_CPP_WERROR=ON`: 6/6 passed.
+- M7A targeted ASan+UBSan build and CTest: 6/6 passed with leak detection enabled.
+- GlobalFieldLocalizer and EKF deliberately not started: Gate A0 still lacks frozen physical +Y/G1/G2 identity, camera measurement transform/extrinsics/ray-LUT, ambiguity policy and EKF noise/covariance/innovation gates. No assumptions were fabricated.
+- M7A status serializer is pure and not yet attached to live StatusBuilder. M7B/M7C implementation not started. Pi/hardware/runtime/Windows UI/Mega remain UNVERIFIED or BLOCKED.
+- No Pi/network/camera/I2C/GPIO/serial/Mega/firmware/motor/robot action; no runtime or user calibration file changed. No `.git` metadata was present, so no branch/commit claimed.
+- Detailed report: `docs/reports/m7/implementation-progress-2026-12-01.md`.
+
+
+## M7 implementation continuation — global localization, estimator, profile store and boundary geometry — 2026-12-01
+
+- Implemented `GlobalFieldLocalizer`: weighted planar alignment from pre-calibrated metric body-frame landmarks; strict source/profile/revision/hash/calibration/frame/freshness checks; preserves G1/G2 and field-symmetry alternatives instead of guessing.
+- Implemented `GlobalLocalizationConsensus`: several consecutive fresh consistent frames required; bounded rolling window; resets on ambiguity, out-of-order data or profile identity change.
+- Implemented `ImuHeadingAdapter` with explicit calibrated yaw reference epoch/sign/offset; it cannot provide XY translation.
+- Implemented 3-state covariance/Kalman measurement-update core and `AutonomousPosePipeline`; camera global pose initializes/relocalizes, IMU corrects heading, unknown out-of-bounds/re-entry clears old pose. Current scope has no translation motion model; W0–W3 remains deferred and camera loss makes current XY unavailable.
+- Added strict metric field-profile JSON parser/serializer, canonical SHA-256 integrity and Pi-owned atomic profile store with expected-hash compare-and-set. Only field profile configuration is persisted; physical pose is not.
+- Added `RobotFootprintProfile` and `calculate_boundary_clearance`: signed centre-to-boundary, body-edge clearance and uncertainty-adjusted conservative clearance. Geometry-only; no SAFE/ALLOW, motion command or braking prediction.
+- Added a tested additive `StatusBuilder::attach_robot_pose` bridge. It is not yet called from live `camera_service`.
+- Full clean Linux Debug build (`CAMERA_CPP_WERROR=ON`): PASS. Full CTest: 41 passed, 1 skipped of 42 (optional OpenCV/libzmq laptop dependency gate). ASan+UBSan M7-focused suite: 12/12 passed with leak detection.
+- Current host build does not provide OpenCV/libzmq, so live Pi camera and Windows UI targets were unavailable. Real camera pixel-to-metric provider, camera calibration/ray-LUT/extrinsics, physical IMU reader, Pi runtime owner, Windows Setup Console/Field Map, and Mega/motor integration remain unimplemented/unverified.
+- No W0–W3/ADS7828/PCF8574/INDEX drivers or wheel kinematics were added. No Pi, network, camera, I²C/GPIO, UART, Mega, firmware, motors or robot movement operations were performed.
+- Detailed report: `docs/reports/m7/implementation-progress-2026-12-01.md`; boundary geometry: `docs/reports/m7/2026-12-01-boundary-clearance-design.md`.
+
+
+## M7 implementation continuation — boundary clearance and Pi Setup Session policy — 2026-12-01
+
+- Added `RobotFootprintProfile` and `calculate_boundary_clearance` as pure 2D geometry; separately returns signed reference-point distance, body-edge clearance and uncertainty-adjusted conservative clearance. No guessed robot dimensions, SAFE label or motion command.
+- Added `RobotSetupSession` runtime phase policy (`Boot`, `Setup`, `MatchArmed`, `MatchActive`, `Fault`), separated from localization lifecycle. Profile revision/hash must match to arm; configuration/manual pose/rate changes are locked at MATCH_ARMED. Manual setup pose must be finite and inside the playable field; requested pose rate must be 10/20/30/50 Hz.
+- The setup policy is pure and host-tested. It is not yet a Pi network API, persistence service, GUI, scheduler or ACK transport.
+- Final clean Linux Debug build with `CAMERA_CPP_WERROR=ON`: passed. Full CTest: 42 passed, 1 skipped of 43. ASan+UBSan focused M7 suite: 13/13 passed with leak detection.
+- Reports: `docs/reports/m7/implementation-progress-2026-12-01.md`, `2026-12-01-boundary-clearance-design.md`, and `2026-12-01-setup-session-policy.md`.
+
+
+## M7B implementation checkpoint — 2026-12-03
+
+- Added strict typed parser for nested `robot_pose` v1 in `src/laptop/robot_pose_status_parser.*`; M1 envelope validity remains independent of nested pose validity/schema.
+- Added exact profile identity `profile_revision` + `profile_content_sha256` to the shared pose DTO/serializer so M7B can reject stale/mismatched map profiles instead of matching `profile_id` alone.
+- Added pure Field Map model and geometry/layout primitives: profile identity fail-closed, lifecycle labels, object freshness, signed center-to-boundary distance, optional footprint clearance, and `SAFETY UNKNOWN` when footprint/uncertainty is unavailable.
+- Added fit-all, world/screen transforms, anchor zoom and pan. Added tests for parser, model and layout.
+- Replaced the OpenCV `camera_ui` RADAR top-row entry/window source with one FIELD MAP entry/window; added mouse-wheel zoom, drag pan and F fit-all. Legacy radar gate measurements remain in shared AppState for the separate SDL2/ImGui app and existing consumers; that app was not changed.
+- `camera_ui` reads optional `field_geometry_profile.json` read-only. If absent, it displays a clearly marked standard 2026 reference preview only; it does not display robot pose or claim local calibration. Local +Y physical side and boundary-line convention remain unconfirmed until Setup.
+- Host build: GNU 14.2, C++20, CMake, `CAMERA_CPP_REQUIRE_RUNTIME_DEPS=OFF`, `CAMERA_CPP_PI_NATIVE_TUNING=OFF`, `CAMERA_CPP_WERROR=ON` — PASS. CTest 46 registered: 45 passed, 1 skipped (`laptop_dependency_gate`; OpenCV/libzmq unavailable).
+- OpenCV renderer/app source could not be compiled or visually tested because OpenCV development headers and libzmq are absent. Pi Setup API, ACK/commit, Windows setup client, live runtime and hardware remain unimplemented/unverified.
+- No Pi/network/camera/serial/UART/firmware/robot operations. Existing runtime/user config files were not written.
+
+
+### M7B follow-up — setup-control contract and verification (2026-12-03)
+
+- Added `src/common/setup_control_protocol.*`: shared protocol v1 request/response DTO, JSON parse/serialize and strict validation. Allowed command set excludes all movement/motor operations; `drive` is rejected.
+- `set_initial_point` requires finite X/Y and forbids heading; `set_initial_pose` is separate; pose-rate is restricted to 10/20/30/50 Hz. ACK requires committed revision + hash; REJECT requires reason code and runtime phase.
+- Added `tests/common/setup_control_protocol_test.cpp`; round-trip and invalid-command/rate/profile/ACK/REJECT tests pass.
+- Final host build: PASS; CTest 47 registered / 46 passed / 1 skipped. ASan+UBSan targeted tests: 5/5 PASS.
+- Layout decision recorded in `docs/reports/m7b/layout-decision.md`: replace the separate OpenCV RADAR auxiliary window with FIELD MAP; keep the main 1280×720 canvas unchanged. Windows visual/resize approval remains open because OpenCV dev dependencies are absent.
+
+## M7B checkpoint merge and M6 status reconciliation - 2026-12-03
+
+- M7B checkpoint 2026-12-03 merged onto remote `for-recording` HEAD `8251770` (M6 software readiness evidence and independent review). The checkpoint archive itself was based on `89546af` and did not contain the six M6 review evidence files.
+- The M7 planning/review documents that say `SOFTWARE READINESS: BLOCKED` describe the pre-merge supplied archive. In the merged tree the independent M6 review is present: verdict `APPROVED`, Windows UCRT64 Release CTest 42/42, software gate `READY_FOR_HARDWARE`. `M6: ACCEPTED` is not claimed; Pi build/runtime, real camera, CAM SET readback, sustained 24+ FPS and robot load remain `BLOCKED`/`UNVERIFIED`.
+- Merge preserves all M7A/M7B sources, tests, plans and evidence from the checkpoint, plus the M6 review commit files. No production source behavior, spec, plan, runtime setting or calibration file was changed by the merge itself.
+- This entry resolves the documentation conflict only. It is not new hardware or runtime evidence.
+
+## M7B Windows UCRT64 build and CTest verification - 2026-12-03
+
+- Environment: Windows MSYS2 UCRT64, GCC 16.2.0, CMake 4.5.1, Ninja 1.13.2, C++20, Release, OpenCV 5.0.0, libzmq 4.3.5.
+- Configure with `CAMERA_CPP_REQUIRE_RUNTIME_DEPS=ON` and `CAMERA_CPP_WERROR=ON`: PASS; OpenCV and libzmq found, laptop UI target enabled.
+- `CAMERA_CPP_WERROR=ON` full build does not pass on GCC 16.2: it stops at the pre-existing `tests/laptop/gate_publisher_test.cpp:48` `-Werror=missing-field-initializers` warning. M7 sources compiled before that target. This is not an M7 regression and does not contradict the checkpoint's GCC 14.2 WERROR result; GCC 16.2 WERROR remains open.
+- Reconfigured with `CAMERA_CPP_WERROR=OFF`: full build PASS, 220/220 targets, including `camera_ui.exe`, `field_map_view`, `opencv_app`, `camera_laptop_ui.exe`, all robot-pose and setup-control targets. Four warnings; no M7 error.
+- CTest: **63/63 passed** in 28.71 s with `--output-on-failure`, including `field_map_view`, `opencv_app`, `layout_smoke`, `pi_zmq_loopback`, `tracking`, `robot_pose_status_parser`, `field_map_model`, `field_map_layout`, `setup_control_protocol` and the M7A suite.
+- This closes the Windows compile/CTest gate that the checkpoint left open. It does not close HighGUI visual acceptance at 1024x576/1280x720/1600x900, live Pi setup/runtime, fixture runtime, real camera/IMU input or hardware gates.
+- Evidence: `docs/reports/m7b/evidence/windows-ucrt64-2026-12-03/`. No Pi/network/camera/serial/UART/firmware/robot operation; no runtime or calibration file was written.

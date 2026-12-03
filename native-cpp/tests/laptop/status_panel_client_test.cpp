@@ -3,8 +3,11 @@
 #include <cmath>
 #include <string>
 
+#include "nlohmann/json.hpp"
+
 #include "../test_checks.hpp"
 #include "laptop/status_panel_client.hpp"
+#include "robot_pose/robot_pose_status_serializer.hpp"
 
 namespace {
 
@@ -476,6 +479,41 @@ int main() {
     CAMERA_TEST_CHECK(elements.gate_fragments[0].size() == 1);
     CAMERA_TEST_CHECK(elements.gate_fragments[0][0].x == 1);
     CAMERA_TEST_CHECK(elements.gate_fragments[0][0].h == 4);
+
+
+    // M7A nested robot_pose is additive: M1 status remains valid while the
+    // typed pose payload is parsed separately from transport freshness.
+    camera_cpp::robot_pose::RobotPoseStatus pose_status;
+    pose_status.state = camera_cpp::robot_pose::PoseState::Valid;
+    pose_status.mode = camera_cpp::robot_pose::PoseMode::Fused;
+    pose_status.profile_id = "profile-A";
+    pose_status.profile_revision = "rev-1";
+    pose_status.profile_content_sha256 = std::string(64, 'a');
+    pose_status.sequence = 7;
+    pose_status.age_ms = 25;
+    pose_status.localization_phase = camera_cpp::robot_pose::LocalizationPhase::Tracking;
+    pose_status.pose = camera_cpp::robot_pose::Pose2CmDeg{0.0, 0.0, 90.0};
+    pose_status.camera_source = {camera_cpp::robot_pose::SourceState::Valid, 25};
+    pose_status.imu_source = {camera_cpp::robot_pose::SourceState::Valid, 20};
+    pose_status.g1 = {camera_cpp::robot_pose::ObjectState::Configured, -109.5, 0.0, 109.5, std::nullopt};
+    pose_status.g2 = {camera_cpp::robot_pose::ObjectState::Configured, 109.5, 0.0, 109.5, std::nullopt};
+    const auto pose_json = camera_cpp::robot_pose::RobotPoseStatusSerializer::to_json(pose_status);
+    nlohmann::json full_status = nlohmann::json::parse(valid);
+    full_status["robot_pose"] = pose_json;
+    const auto with_pose = camera_cpp::laptop::parse_status_payload(full_status.dump(), now, now);
+    CAMERA_TEST_CHECK(with_pose.valid);
+    CAMERA_TEST_CHECK(with_pose.robot_pose_payload_state ==
+                      camera_cpp::laptop::RobotPosePayloadState::Valid);
+    CAMERA_TEST_CHECK(with_pose.robot_pose.has_value());
+    CAMERA_TEST_CHECK(with_pose.robot_pose->pose->x_cm == 0.0);
+    CAMERA_TEST_CHECK(with_pose.robot_pose->profile_content_sha256 == std::string(64, 'a'));
+
+    full_status["robot_pose"]["schema_version"] = 99;
+    const auto unsupported_pose = camera_cpp::laptop::parse_status_payload(full_status.dump(), now, now);
+    CAMERA_TEST_CHECK(unsupported_pose.valid);
+    CAMERA_TEST_CHECK(unsupported_pose.robot_pose_payload_state ==
+                      camera_cpp::laptop::RobotPosePayloadState::UnsupportedSchema);
+    CAMERA_TEST_CHECK(!unsupported_pose.robot_pose.has_value());
 
     return 0;
 }

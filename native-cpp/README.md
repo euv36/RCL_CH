@@ -51,9 +51,10 @@ ctest --preset pi-release
 ## Source layout
 
 - `src/common/` — shared contracts, configuration, logging, file and field/gate persistence.
+- `src/robot_pose/` — M7A headless profile store, metric global field localizer, multi-frame consensus, IMU heading adapter, pose estimator/pipeline, lifecycle/status serialization, future wheel-odometry seam, M7C boundary-clearance geometry and Pi-owned setup-session policy. A real pixel-to-metric camera provider and live Pi runtime adapter are still absent.
 - `src/vision/` — reusable vision and geometry logic.
 - `src/pi_camera/` — camera capture, engine, settings and Pi-side service integrations.
-- `src/laptop/` — desktop client and UI.
+- `src/laptop/` — desktop client and UI; M7B Field Map model/layout and OpenCV `camera_ui` integration (renderer requires OpenCV).
 - `tests/` — unit, integration, parity and dependency checks.
 - `tools/` — standalone diagnostics/preview utilities.
 - `third_party/` — vendored dependencies and license notes.

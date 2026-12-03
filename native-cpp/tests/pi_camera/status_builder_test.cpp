@@ -50,5 +50,26 @@ int main() {
     const auto bad_fps = builder.build(gates, std::nanf(""), {640, 360}, "pi");
     CAMERA_TEST_CHECK(bad_fps.at("fps").get<float>() == 0.0F);
 
+    // M7A status is added only when a future runtime adapter explicitly
+    // supplies it; the legacy M1/M4 builder shape remains unchanged otherwise.
+    const auto legacy_payload = StatusBuilder::build(gates, 30.0F, {640, 360}, "pi");
+    CAMERA_TEST_CHECK(!legacy_payload.contains("robot_pose"));
+
+    robot_pose::RobotPoseStatus pose_status;
+    pose_status.state = robot_pose::PoseState::Unavailable;
+    pose_status.localization_phase = robot_pose::LocalizationPhase::NotInitialized;
+    pose_status.reason = robot_pose::LocalizationReason::ColdBoot;
+    auto with_pose = legacy_payload;
+    StatusBuilder::attach_robot_pose(with_pose, pose_status);
+    CAMERA_TEST_CHECK(with_pose.contains("robot_pose"));
+    CAMERA_TEST_CHECK(with_pose.at("robot_pose").at("schema_version") == 1);
+    CAMERA_TEST_CHECK(with_pose.at("robot_pose").at("localization").at("phase") == "not_initialized");
+    CAMERA_TEST_CHECK(with_pose.at("gates") == legacy_payload.at("gates"));
+    CAMERA_TEST_CHECK(with_pose.at("fps") == legacy_payload.at("fps"));
+
+    const auto original_array = nlohmann::json::array();
+    auto invalid_root = original_array;
+    StatusBuilder::attach_robot_pose(invalid_root, pose_status);
+    CAMERA_TEST_CHECK(invalid_root == original_array);
     return 0;
 }

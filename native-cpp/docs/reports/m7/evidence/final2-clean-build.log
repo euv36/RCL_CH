@@ -1,0 +1,20 @@
+[1/20] Building CXX object src/CMakeFiles/camera_robot_pose.dir/robot_pose/robot_setup_session.cpp.o
+[2/20] Building CXX object src/CMakeFiles/kCameraCppRobotSetupSessionTest.dir/__/tests/robot_pose/robot_setup_session_test.cpp.o
+[3/20] Linking CXX static library src/libcamera_robot_pose.a
+[4/20] Linking CXX executable src/kCameraCppCameraObservationTest
+[5/20] Linking CXX executable src/kCameraCppFieldGeometryProfileJsonTest
+[6/20] Linking CXX executable src/kCameraCppFieldGeometryProfileTest
+[7/20] Linking CXX executable src/kCameraCppRobotSetupSessionTest
+[8/20] Linking CXX executable src/kCameraCppFieldGeometryProfileStoreTest
+[9/20] Linking CXX executable src/kCameraCppBoundaryClearanceTest
+[10/20] Linking CXX executable src/kCameraCppImuHeadingTest
+[11/20] Linking CXX executable src/kCameraCppGlobalLocalizationConsensusTest
+[12/20] Linking CXX executable src/kCameraCppGlobalFieldLocalizerTest
+[13/20] Linking CXX executable src/kCameraCppAutonomousPosePipelineTest
+[14/20] Linking CXX executable src/kCameraCppPoseEstimatorTest
+[15/20] Linking CXX executable src/kCameraCppLocalizationLifecycleTest
+[16/20] Linking CXX executable src/kCameraCppRobotPoseStatusSerializerTest
+[17/20] Linking CXX executable src/kCameraCppStatusBuilderTest
+[18/20] Linking CXX executable src/kCameraCppCamSettingsTest
+[19/20] Linking CXX executable src/kCameraCppSerialLinkTest
+[20/20] Linking CXX executable src/kCameraCppPerformanceMetricsTest

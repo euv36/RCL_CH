@@ -1,0 +1,75 @@
+Internal ctest changing into directory: /tmp/rcl-m7-build
+Test project /tmp/rcl-m7-build
+      Start  1: laptop_dependency_gate
+ 1/33 Test  #1: laptop_dependency_gate ............***Skipped   0.00 sec
+      Start  2: field_geometry_profile
+ 2/33 Test  #2: field_geometry_profile ............   Passed    0.00 sec
+      Start  3: camera_observation
+ 3/33 Test  #3: camera_observation ................   Passed    0.00 sec
+      Start  4: robot_pose_types
+ 4/33 Test  #4: robot_pose_types ..................   Passed    0.00 sec
+      Start  5: wheel_odometry_source_interface
+ 5/33 Test  #5: wheel_odometry_source_interface ...   Passed    0.00 sec
+      Start  6: localization_lifecycle
+ 6/33 Test  #6: localization_lifecycle ............   Passed    0.00 sec
+      Start  7: robot_pose_status_serializer
+ 7/33 Test  #7: robot_pose_status_serializer ......   Passed    0.00 sec
+      Start  8: common_smoke_binary
+ 8/33 Test  #8: common_smoke_binary ...............   Passed    0.00 sec
+      Start  9: atomic_file
+ 9/33 Test  #9: atomic_file .......................   Passed    0.01 sec
+      Start 10: json_config
+10/33 Test #10: json_config .......................   Passed    0.01 sec
+      Start 11: status_builder
+11/33 Test #11: status_builder ....................   Passed    0.00 sec
+      Start 12: cam_settings
+12/33 Test #12: cam_settings ......................   Passed    0.00 sec
+      Start 13: serial_link
+13/33 Test #13: serial_link .......................   Passed    0.00 sec
+      Start 14: performance_metrics
+14/33 Test #14: performance_metrics ...............   Passed    0.00 sec
+      Start 15: gate_store
+15/33 Test #15: gate_store ........................   Passed    0.02 sec
+      Start 16: field_map
+16/33 Test #16: field_map .........................   Passed    0.01 sec
+      Start 17: cam_settings_config
+17/33 Test #17: cam_settings_config ...............   Passed    0.01 sec
+      Start 18: hsv_color
+18/33 Test #18: hsv_color .........................   Passed    0.00 sec
+      Start 19: gate_cluster
+19/33 Test #19: gate_cluster ......................   Passed    0.00 sec
+      Start 20: distance
+20/33 Test #20: distance ..........................   Passed    0.00 sec
+      Start 21: hsv_parity
+21/33 Test #21: hsv_parity ........................   Passed    0.00 sec
+      Start 22: cluster_parity
+22/33 Test #22: cluster_parity ....................   Passed    0.00 sec
+      Start 23: common_smoke
+23/33 Test #23: common_smoke ......................   Passed    0.00 sec
+      Start 24: clipboard
+24/33 Test #24: clipboard .........................   Passed    0.00 sec
+      Start 25: source_controller
+25/33 Test #25: source_controller .................   Passed    0.00 sec
+      Start 26: help_ru
+26/33 Test #26: help_ru ...........................   Passed    0.00 sec
+      Start 27: gate_status
+27/33 Test #27: gate_status .......................   Passed    0.00 sec
+      Start 28: status_panel_client
+28/33 Test #28: status_panel_client ...............   Passed    0.01 sec
+      Start 29: camera_record_options
+29/33 Test #29: camera_record_options .............   Passed    0.00 sec
+      Start 30: layout_smoke
+30/33 Test #30: layout_smoke ......................   Passed    0.00 sec
+      Start 31: radar_panel
+31/33 Test #31: radar_panel .......................   Passed    0.00 sec
+      Start 32: cam_settings_panel
+32/33 Test #32: cam_settings_panel ................   Passed    0.00 sec
+      Start 33: theme
+33/33 Test #33: theme .............................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 33
+
+Total Test time (real) =   0.13 sec
+
+The following tests did not run:
+	  1 - laptop_dependency_gate (Skipped)
