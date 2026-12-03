@@ -370,9 +370,11 @@ ctest --preset pi-release
   `BLOCKED`/`UNVERIFIED`.
 - M7A headless robot pose core и M7B Field Map / setup-control source
   реализованы в host-only режиме. Windows UCRT64 build и CTest (63/63) проходят,
-  включая `camera_ui` и OpenCV-тесты; HighGUI visual verification на
-  1024x576/1280x720/1600x900, Windows setup client, Pi setup runtime и fixture
-  runtime ещё не выполнены.
+  включая `camera_ui` и OpenCV-тесты. FIELD MAP visual layout прошёл проверку
+  на 960x720/1024x576/1280x720/1600x900: 4:3/letterbox, wheel zoom, drag pan и
+  `F` fit-all; evidence — `native-cpp/docs/reports/m7b/evidence/windows-visual-2026-12-04/`.
+  Ручная проверка кнопки FIELD MAP, Windows setup client, Pi setup runtime и
+  fixture runtime ещё не выполнены.
 - M7C не реализован: нужны актуальные `robot_core`, Mega firmware и
   deployment-исходники; движение и safety supervisor остаются заблокированы.
 - Актуальный журнал: `native-cpp/TASKS_LOG.md`; детали M7B —

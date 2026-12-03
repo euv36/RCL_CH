@@ -31,4 +31,16 @@ This is the initial host implementation layout, not a visual Windows acceptance 
 
 ## Verification status
 
-Pure model/layout tests passed. OpenCV renderer, actual HighGUI resize behavior, mouse coordinates and screenshots remain unverified because OpenCV development headers and libzmq are unavailable in this host environment. Before visual acceptance, run on the Windows OpenCV target at 1024×576, 1280×720 and 1600×900, verify letterbox behavior, ensure labels do not collide, and inspect screenshot evidence. Adjust this proposal only after that review.
+At the time of the 2026-12-03 decision, pure model/layout tests passed, while the OpenCV renderer, actual HighGUI resize behavior, mouse coordinates and screenshots remained unverified because OpenCV development headers and libzmq were unavailable in that host environment. The 2026-12-04 visual acceptance below closes that review at 1024×576, 1280×720 and 1600×900.
+
+## Visual acceptance — 2026-12-04
+
+Windows UCRT64, GCC 16.2.0, OpenCV 5.0.0 Qt6: **PASS** for the host renderer and HighGUI layout.
+
+- Checked the native 960×720 frame and actual `FIELD MAP` windows at 960×720, 1024×576, 1280×720 and 1600×900. All image rects remained 4:3 and centered; 16:9 requests letterboxed with black side bars.
+- Field geometry, goals, labels, preview marker, profile identity `[PI NOT CONFIRMED]`, `N/A` distances, missing camera/IMU status and fit/zoom help were legible with no label collision or text clipping.
+- Wheel zoom, drag pan and `F` fit reset were verified against the renderer frame (`base_vs_zoom=237`, `base_vs_pan=233`, `base_vs_fit=0`).
+- Cosmetic note: top and bottom overlays are drawn over the playable field, and the left field border passes between some words. Text remains readable; no layout change is required by this review.
+- The absent-profile preview remains preview-only with no pose. Live Pi input, fixture runtime, setup ACK/REJECT and hardware remain unverified. A synthetic click on the actual `camera_ui` top-row button was not proven; the real app loop created the window through `handle_key('d')`, so a manual click checklist remains open.
+
+Evidence: `evidence/windows-visual-2026-12-04/README.md` and the screenshots in that directory.

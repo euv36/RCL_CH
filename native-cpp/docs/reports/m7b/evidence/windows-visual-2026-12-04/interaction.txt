@@ -1,0 +1,4 @@
+base_vs_zoom=237
+base_vs_pan=233
+base_vs_fit=0
+

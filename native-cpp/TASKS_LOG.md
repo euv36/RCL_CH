@@ -368,3 +368,13 @@ Pi build/runtime, hardware camera and 24+ FPS remain unverified. Manual run used
 - CTest: **63/63 passed** in 28.71 s with `--output-on-failure`, including `field_map_view`, `opencv_app`, `layout_smoke`, `pi_zmq_loopback`, `tracking`, `robot_pose_status_parser`, `field_map_model`, `field_map_layout`, `setup_control_protocol` and the M7A suite.
 - This closes the Windows compile/CTest gate that the checkpoint left open. It does not close HighGUI visual acceptance at 1024x576/1280x720/1600x900, live Pi setup/runtime, fixture runtime, real camera/IMU input or hardware gates.
 - Evidence: `docs/reports/m7b/evidence/windows-ucrt64-2026-12-03/`. No Pi/network/camera/serial/UART/firmware/robot operation; no runtime or calibration file was written.
+
+## M7B FIELD MAP Windows visual acceptance - 2026-12-04
+
+- Built the active-tree `camera_ui` target with MSYS2 UCRT64 GCC 16.2.0, OpenCV 5.0.0 Qt6 and libzmq 4.3.5; configure and target build passed.
+- Renderer evidence: native 960x720 frame plus 4:3 content letterboxed into 1024x576, 1280x720 and 1600x900; actual HighGUI `FIELD MAP` windows opened at each requested size and `getWindowImageRect` returned centered 4:3 image rects (886x665, 694x521, 886x665, 1126x845).
+- Visual result: field, goals, labels, preview marker, profile identity `[PI NOT CONFIRMED]`, `N/A` distances, missing camera/IMU status and fit/zoom help are legible; no label collision or text clipping. 16:9 sizes letterbox with black side bars. Cosmetic note: top and bottom overlays sit over the playable field and the left field border passes between some words; still readable.
+- Interaction: wheel zoom changed the frame (`base_vs_zoom=237`), drag pan changed it (`base_vs_pan=233`), and `F` restored fit exactly (`base_vs_fit=0`).
+- The real app loop creates a separate `FIELD MAP` window after `handle_key('d')`; a synthetic click on the actual `camera_ui` top-row button was not proven, so a manual click checklist remains open.
+- Caveats: absent-profile preview only, no live pose, no fixture runtime, no Pi setup/ACK path, no hardware. This is visual layout acceptance, not full M7B, Pi runtime or hardware acceptance.
+- Evidence: `docs/reports/m7b/evidence/windows-visual-2026-12-04/`. No Pi/network/camera/serial/UART/firmware/robot operation; no runtime or calibration file was written.
